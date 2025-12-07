@@ -1,0 +1,34 @@
+spring:
+  application:
+    name: scout-scouts-api
+  
+  datasource:
+    url: jdbc:postgresql://localhost:5432/scoutscouts
+    username: postgres
+    password: password  # ← MESMA PASSWORD DO DOCKER
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5
+  
+  jpa:
+    hibernate:
+      ddl-auto: update  # cria/atualiza tabelas automaticamente
+    properties:
+      hibernate:
+        format_sql: true
+    show-sql: true
+  
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+logging:
+  level:
+    com.scoutscouts: DEBUG
+    org.springframework.web: INFO
