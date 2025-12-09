@@ -62,7 +62,7 @@ class AuthControllerIntegrationTest {
     }
 
 
-    // EPIC2 -> User Login (KAN-10)
+    // EPIC1 -> User Login (KAN-10)
     @Test
     void login_shouldFail_withWrongPassword() throws Exception {
         RegisterRequest reg = new RegisterRequest("Login Test", "login@test.com", "password123", "RENTER", null);

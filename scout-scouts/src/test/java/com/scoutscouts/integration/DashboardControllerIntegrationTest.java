@@ -37,7 +37,8 @@ public class DashboardControllerIntegrationTest {
         renter.setRole(UserRole.RENTER);
         renter = userRepo.save(renter);
     }
-
+    
+    // EPIC1 -> User Login (KAN-10)
     @Test
     void getRenterDashboard_ShouldReturnEmptyLists_WhenNoRentals() throws Exception {
         mockMvc.perform(get("/api/dashboard/renter")

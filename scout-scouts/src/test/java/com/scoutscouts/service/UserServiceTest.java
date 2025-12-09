@@ -1,0 +1,159 @@
+package com.scoutscouts.service;
+
+import com.scoutscouts.model.AppUser;
+import com.scoutscouts.repository.AppUserRepository;
+import com.scoutscouts.web.dto.UserDtos.UpdateProfileRequest;
+import com.scoutscouts.web.dto.UserDtos.UserProfileResponse;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.*;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+public class UserServiceTest {
+
+     @Mock
+    private AppUserRepository userRepo;
+
+    @Mock
+    private AuthService authService;
+
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
+    @InjectMocks
+    private UserService userService;
+
+    private AppUser user;
+
+    @BeforeEach
+    void setUp() {
+        user = new AppUser();
+        user.setId(1L);
+        user.setFullName("Original Name"); 
+        user.setEmail("user@test.com");    
+        user.setPasswordHash("oldHash");   
+        user.setRole(com.scoutscouts.model.UserRole.RENTER);
+        user.setPhone("123");
+        user.setLocation("Lisbon");
+        user.setBio("Hello");
+        user.setPrivateProfile(false);
+        user.setMemberSince(LocalDate.now());
+        user.setAvgRating(BigDecimal.valueOf(5.0));
+        user.setRatingCount(1);
+        user.setNotificationsEnabled(true); 
+    }
+    
+
+    // EPIC1 -> Edit Owner Profile (KAN-12)
+
+    @Test
+    void updateProfile_shouldPersistProvidedFields() {
+        UpdateProfileRequest req = new UpdateProfileRequest(
+            "New Name", "999", "Porto", "New Bio", false, true
+        );
+        
+        when(authService.getUserOrThrow(1L)).thenReturn(user);
+        when(userRepo.save(any(AppUser.class))).thenAnswer(i -> i.getArgument(0));
+
+        UserProfileResponse resp = userService.updateProfile(1L, req);
+
+        assertThat(resp.fullName()).isEqualTo("New Name");
+        assertThat(resp.location()).isEqualTo("Porto");
+        assertThat(resp.privateProfile()).isTrue();
+        
+        verify(userRepo).save(user);
+    }
+
+    @Test
+    void updateProfile_ShouldUpdateFields() {
+        UpdateProfileRequest req = new UpdateProfileRequest(
+            "New Name", "999", "Porto", "New Bio", false, true
+        );
+        when(authService.getUserOrThrow(1L)).thenReturn(user);
+        when(userRepo.save(any(AppUser.class))).thenAnswer(i -> i.getArgument(0));
+
+        UserProfileResponse resp = userService.updateProfile(1L, req);
+
+        assertThat(resp.fullName()).isEqualTo("New Name");
+        assertThat(resp.phone()).isEqualTo("999");
+        assertThat(resp.location()).isEqualTo("Porto");
+        assertThat(resp.bio()).isEqualTo("New Bio");
+        assertThat(resp.privateProfile()).isTrue();
+        
+        verify(userRepo).save(user);
+    }
+
+     @Test
+    void updateProfile_ShouldIgnoreNullFields() {
+        UpdateProfileRequest req = new UpdateProfileRequest(
+            null, null, "   ", null, null, null
+        );
+        
+        when(authService.getUserOrThrow(1L)).thenReturn(user);
+        when(userRepo.save(any(AppUser.class))).thenAnswer(i -> i.getArgument(0));
+
+        UserProfileResponse resp = userService.updateProfile(1L, req);
+
+        assertThat(resp.fullName()).isEqualTo("Original Name"); 
+        assertThat(resp.location()).isEqualTo("Lisbon");      
+    }
+
+    @Test
+    void updateProfile_ShouldNotUpdateName_WhenNameIsOnlySpaces() {
+        UpdateProfileRequest req = new UpdateProfileRequest("   ", "999", "Porto", "Bio", false, true);
+        
+        when(authService.getUserOrThrow(1L)).thenReturn(user);
+        when(userRepo.save(any(AppUser.class))).thenAnswer(i -> i.getArgument(0));
+        
+        UserProfileResponse resp = userService.updateProfile(1L, req);
+        
+        assertThat(resp.fullName()).isEqualTo("Original Name"); // Não mudou
+    }
+
+    @Test
+    void updateProfile_ShouldNotUpdateLocation_WhenLocationIsOnlySpaces() {
+        UpdateProfileRequest req = new UpdateProfileRequest("New Name", "999", "   ", "Bio", false, true);
+        
+        when(authService.getUserOrThrow(1L)).thenReturn(user);
+        when(userRepo.save(any(AppUser.class))).thenAnswer(i -> i.getArgument(0));
+        
+        UserProfileResponse resp = userService.updateProfile(1L, req);
+        
+        assertThat(resp.location()).isEqualTo("Lisbon"); 
+    }
+
+    @Test
+    void getProfile_shouldReturnProfileResponse() {
+        when(authService.getUserOrThrow(1L)).thenReturn(user);
+
+        UserProfileResponse resp = userService.getProfile(1L);
+
+        assertThat(resp).isNotNull();
+        assertThat(resp.id()).isEqualTo(1L);
+        assertThat(resp.email()).isEqualTo("user@test.com"); 
+        assertThat(resp.fullName()).isEqualTo("Original Name");
+    }
+
+    @Test
+    void getProfile_ShouldReturnFullDetails() {
+        when(authService.getUserOrThrow(1L)).thenReturn(user);
+
+        UserProfileResponse resp = userService.getProfile(1L);
+
+        assertThat(resp.email()).isEqualTo("user@test.com"); 
+        assertThat(resp.fullName()).isEqualTo("Original Name");
+    }
+}

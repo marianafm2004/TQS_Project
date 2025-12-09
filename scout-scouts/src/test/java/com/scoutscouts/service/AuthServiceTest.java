@@ -6,6 +6,7 @@ import com.scoutscouts.model.UserRole;
 import com.scoutscouts.repository.AdminCodeRepository;
 import com.scoutscouts.repository.AppUserRepository;
 import com.scoutscouts.web.dto.AuthDtos.AuthResponse;
+import com.scoutscouts.web.dto.AuthDtos.AuthUser;
 import com.scoutscouts.web.dto.AuthDtos.LoginRequest;
 import com.scoutscouts.web.dto.AuthDtos.RegisterRequest;
 import org.junit.jupiter.api.BeforeEach;
@@ -170,8 +171,29 @@ class AuthServiceTest {
         assertThatNoException().isThrownBy(() -> authService.register(req));
     }
 
+    @Test
+    void register_shouldCreateUser_whenDataValid() {
+        when(userRepo.existsByEmail("maria@example.com")).thenReturn(false);
+        when(passwordEncoder.encode("senhaSegura")).thenReturn("hashed-pass");
 
-    // EPIC2 -> User Login (KAN-10)
+        when(userRepo.save(any(AppUser.class))).thenAnswer(invocation -> {
+            AppUser u = invocation.getArgument(0);
+            u.setId(10L);
+            return u;
+        });
+
+        AuthResponse resp = authService.register(registerReq);
+
+        assertThat(resp).isNotNull();
+        AuthUser u = resp.user();
+        assertThat(u).isNotNull();
+        assertThat(u.email()).isEqualTo("maria@example.com");
+        assertThat(u.role()).isEqualTo(UserRole.OWNER.name());
+        verify(userRepo).save(any(AppUser.class));
+    }
+
+
+    // EPIC1 -> User Login (KAN-10)
 
     @Test
     void login_shouldReturnAuthResponse_whenCredentialsValid() {
