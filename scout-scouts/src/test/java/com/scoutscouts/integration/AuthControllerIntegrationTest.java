@@ -39,7 +39,6 @@ class AuthControllerIntegrationTest {
 
 
     // EPIC1 -> User Account Creation (KAN-9)
-    
     @Test
     void register_thenLogin_shouldWork() throws Exception {
         // NOTE: controller is mapped at /auth (see AuthController), so use /auth/register and /auth/login
@@ -60,5 +59,22 @@ class AuthControllerIntegrationTest {
         // Deserialize into a Map<String,Object> so AssertJ containsKey accepts "user"
         Map<String,Object> map = objectMapper.readValue(loginResp, new TypeReference<Map<String,Object>>() {});
         assertThat(map).containsKey("user");
+    }
+
+
+    // EPIC2 -> User Login (KAN-10)
+    @Test
+    void login_shouldFail_withWrongPassword() throws Exception {
+        RegisterRequest reg = new RegisterRequest("Login Test", "login@test.com", "password123", "RENTER", null);
+        mockMvc.perform(post("/api/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(reg)));
+
+        LoginRequest login = new LoginRequest("login@test.com", "WRONG_PASS");
+        
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(login)))
+                .andExpect(status().is4xxClientError()); 
     }
 }

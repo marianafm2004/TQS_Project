@@ -169,4 +169,119 @@ class AuthServiceTest {
         
         assertThatNoException().isThrownBy(() -> authService.register(req));
     }
+
+
+    // EPIC2 -> User Login (KAN-10)
+
+    @Test
+    void login_shouldReturnAuthResponse_whenCredentialsValid() {
+        AppUser dbUser = new AppUser();
+        dbUser.setId(5L);
+        dbUser.setEmail("maria@example.com");
+        dbUser.setPasswordHash("hashed-pass");
+        dbUser.setActive(true);
+        dbUser.setFullName("Maria Tester");
+        dbUser.setRole(UserRole.RENTER);
+
+        when(userRepo.findByEmail("maria@example.com")).thenReturn(Optional.of(dbUser));
+        when(passwordEncoder.matches("senhaSegura", "hashed-pass")).thenReturn(true);
+
+        AuthResponse resp = authService.login(loginReq);
+
+        assertThat(resp).isNotNull();
+        assertThat(resp.user().email()).isEqualTo("maria@example.com");
+    }
+
+    @Test
+    void login_ShouldReturnUser_WhenCredentialsAreCorrect() {
+        LoginRequest req = new LoginRequest("valid@test.com", "pass123");
+        AppUser user = new AppUser();
+        user.setId(10L);
+        user.setEmail("valid@test.com");
+        user.setPasswordHash("encodedPass");
+        user.setRole(UserRole.RENTER);
+        user.setActive(true);
+
+        when(userRepo.findByEmail(req.email())).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches(req.password(), user.getPasswordHash())).thenReturn(true);
+
+        AuthResponse response = authService.login(req);
+
+        assertThat(response.user().email()).isEqualTo("valid@test.com");
+        assertThat(response.user().id()).isEqualTo(10L);
+    }
+
+    @Test
+    void login_ShouldThrowException_WhenPasswordIsWrong() {
+        LoginRequest req = new LoginRequest("valid@test.com", "wrongPass");
+        AppUser user = new AppUser();
+        user.setEmail("valid@test.com");
+        user.setPasswordHash("encodedPass");
+
+        when(userRepo.findByEmail(req.email())).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches(req.password(), user.getPasswordHash())).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.login(req))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Invalid email or password");
+    }
+
+    @Test
+    void login_ShouldThrowException_WhenUserNotFound() {
+        LoginRequest req = new LoginRequest("ghost@test.com", "pass123");
+        when(userRepo.findByEmail(req.email())).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.login(req))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Invalid email or password");
+    }
+
+    @Test
+    void login_ShouldThrowException_WhenUserIsDeactivated() {
+        LoginRequest req = new LoginRequest("banned@test.com", "pass123");
+        AppUser user = new AppUser();
+        user.setEmail("banned@test.com");
+        user.setPasswordHash("encodedPass");
+        user.setActive(false);
+
+        when(userRepo.findByEmail(req.email())).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches(req.password(), user.getPasswordHash())).thenReturn(true);
+
+        assertThatThrownBy(() -> authService.login(req))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Account is deactivated");
+    }
+
+    @Test
+    void login_shouldThrow_whenAccountDeactivated() {
+        AppUser dbUser = new AppUser();
+        dbUser.setId(5L);
+        dbUser.setEmail("maria@example.com");
+        dbUser.setPasswordHash("hashed-pass");
+        dbUser.setActive(false); // deactivated
+
+        when(userRepo.findByEmail("maria@example.com")).thenReturn(Optional.of(dbUser));
+        when(passwordEncoder.matches("senhaSegura", "hashed-pass")).thenReturn(true);
+
+        assertThatThrownBy(() -> authService.login(loginReq))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("deactivated");
+    }
+
+    @Test
+    void login_ShouldLogin_WhenEmailHasDifferentCase() {
+        LoginRequest req = new LoginRequest("USER@TEST.COM", "pass123");
+        AppUser user = new AppUser();
+        user.setEmail("user@test.com"); 
+        user.setPasswordHash("encodedPass");
+        user.setActive(true);
+        user.setRole(UserRole.RENTER);
+
+        when(userRepo.findByEmail("USER@TEST.COM")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("pass123", "encodedPass")).thenReturn(true);
+
+        AuthResponse response = authService.login(req);
+        
+        assertThat(response.user().email()).isEqualTo("user@test.com");
+    }
 }
