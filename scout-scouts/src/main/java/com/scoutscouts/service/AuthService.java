@@ -90,7 +90,10 @@ public class AuthService {
                 user.getFullName(),
                 user.getEmail(),
                 user.getRole().name(),
-                user.isVerifiedOwner()
+                user.isVerifiedOwner(),
+                // NOVOS CAMPOS DO RATING
+                user.getAvgRating(),
+                user.getRatingCount()
         );
     }
 

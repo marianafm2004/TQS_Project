@@ -199,7 +199,31 @@ public class RentalService {
         return toDetails(rental);
     }
 
-    // --- MÉTODOS AUXILIARES ---
+// Inside RentalService.java
+
+    public RentalDetails completeRental(Long userId, Long rentalId) {
+        Rental rental = rentalRepo.findById(rentalId)
+                .orElseThrow(() -> new IllegalArgumentException("Rental not found"));
+
+        if (!rental.getOwner().getId().equals(userId)) {
+            throw new IllegalStateException("Only the owner can complete the rental.");
+        }
+
+        if (rental.getStatus() != RentalStatus.RETURNED) {
+            throw new IllegalStateException("Rental must be RETURNED before completion.");
+        }
+        
+        // 1. Mudar Status do Rental
+        rental.setStatus(RentalStatus.COMPLETED);
+        rentalRepo.save(rental);
+        
+        // 2. LOGICA NOVA: Incrementar o contador do Item (totalRentals)
+        Item item = rental.getItem();
+        item.setTotalRentals(item.getTotalRentals() + 1);
+        itemRepo.save(item); 
+
+        return toDetails(rental);
+    }
 
     private void rejectOverlappingPendings(Rental approvedRental) {
         List<Rental> overlaps = rentalRepo.findByItemAndStartDateLessThanEqualAndEndDateGreaterThanEqual(

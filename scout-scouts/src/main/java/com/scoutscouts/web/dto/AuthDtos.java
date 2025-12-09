@@ -4,6 +4,8 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import java.math.BigDecimal;
+
 public class AuthDtos {
 
     // Register request from frontend - with validation
@@ -21,13 +23,16 @@ public class AuthDtos {
             @NotBlank(message = "Password is required") String password
     ) {}
 
-    // User data returned to frontend
+    // User data returned to frontend (ATUALIZADO)
     public record AuthUser(
             Long id,
             String fullName,
             String email,
             String role,
-            boolean verifiedOwner
+            boolean verifiedOwner,
+            // NOVOS CAMPOS DO RATING
+            BigDecimal avgRating,
+            int ratingCount
     ) {}
 
     // Simple response (no JWT yet)
