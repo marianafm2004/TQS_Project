@@ -14,6 +14,7 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
     List<Item> findByOwner(AppUser owner);
 
     List<Item> findByStatusAndVisibleTrue(ItemStatus status);
-    
+
     List<Item> findByOwnerId(Long ownerId);
+
 }
