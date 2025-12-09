@@ -1,12 +1,12 @@
 # This workflow builds the Maven project and runs tests on every push and pull request
-/*
+
 name: Maven CI
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main, develop, dev]
   pull_request:
-    branches: [ main, develop ]
+    branches: [ main, develop, dev ]
 
 jobs:
   build:
@@ -52,4 +52,3 @@ jobs:
 
 
 POR PORJECT KEY QUNAOD CRIAR SONAR
-*/
