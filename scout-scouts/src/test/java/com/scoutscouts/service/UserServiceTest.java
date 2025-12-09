@@ -1,25 +1,29 @@
 package com.scoutscouts.service;
 
-import com.scoutscouts.model.AppUser;
-import com.scoutscouts.repository.AppUserRepository;
-import com.scoutscouts.web.dto.UserDtos.ChangePasswordRequest;
-import com.scoutscouts.web.dto.UserDtos.UpdateProfileRequest;
-import com.scoutscouts.web.dto.UserDtos.UserProfileResponse;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.*;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
-
-import static org.assertj.core.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import com.scoutscouts.model.AppUser;
+import com.scoutscouts.repository.AppUserRepository;
+import com.scoutscouts.web.dto.UserDtos.ChangePasswordRequest;
+import com.scoutscouts.web.dto.UserDtos.UpdateProfileRequest;
+import com.scoutscouts.web.dto.UserDtos.UserProfileResponse;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -240,5 +244,50 @@ public class UserServiceTest {
         assertThatThrownBy(() -> userService.changePassword(1L, req))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("Current password is incorrect");
+    }
+
+
+    // EPIC1 -> Edit Renter Profile (KAN-115)
+
+    @Test
+    void updateProfile_ShouldUpdateRenterSpecificInfo() {
+        user.setRole(com.scoutscouts.model.UserRole.RENTER);
+        user.setBio("Sou novo aqui");
+        
+        when(authService.getUserOrThrow(1L)).thenReturn(user);
+        when(userRepo.save(any(AppUser.class))).thenAnswer(i -> i.getArgument(0));
+
+        // Act: Renter atualiza dados para passar confiança
+        UpdateProfileRequest req = new UpdateProfileRequest(
+            "Renter Fiável", 
+            "912345678", 
+            "Coimbra", 
+            "Estudante responsável à procura de tenda", 
+            false, 
+            true
+        );
+
+        UserProfileResponse resp = userService.updateProfile(1L, req);
+
+        assertThat(resp.fullName()).isEqualTo("Renter Fiável");
+        assertThat(resp.bio()).isEqualTo("Estudante responsável à procura de tenda");
+        assertThat(resp.location()).isEqualTo("Coimbra");
+        
+        verify(userRepo).save(user);
+    }
+
+    @Test
+    void updateProfile_ShouldKeepRenterRole_AfterUpdate() {
+        user.setRole(com.scoutscouts.model.UserRole.RENTER);
+        when(authService.getUserOrThrow(1L)).thenReturn(user);
+        when(userRepo.save(any(AppUser.class))).thenAnswer(i -> i.getArgument(0));
+
+        UpdateProfileRequest req = new UpdateProfileRequest(
+            "Novo Nome", "123", "Lisboa", "Bio", false, true
+        );
+
+        userService.updateProfile(1L, req);
+
+        assertThat(user.getRole()).isEqualTo(com.scoutscouts.model.UserRole.RENTER);
     }
 }
