@@ -37,10 +37,10 @@ public class UserService {
         if (request.fullName() != null && !request.fullName().isBlank()) {
             user.setFullName(request.fullName());
         }
-        if (request.phone() != null) {
+        if (request.phone() != null && !request.phone().isBlank()) {
             user.setPhone(request.phone());
         }
-        if (request.location() != null) {
+        if (request.location() != null && !request.location().isBlank()) {
             user.setLocation(request.location());
         }
         if (request.bio() != null) {

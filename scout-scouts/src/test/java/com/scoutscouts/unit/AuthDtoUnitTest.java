@@ -25,7 +25,7 @@ public class AuthDtoUnitTest {
         assertEquals("OWNER", req.role());
     }
 
-    // EPIC2 -> User Login (KAN-10)
+    // EPIC1 -> User Login (KAN-10)
     @Test
     void testLoginRequest_Creation() {
         LoginRequest req = new LoginRequest("login@test.com", "senha");
