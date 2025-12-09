@@ -2,6 +2,7 @@ package com.scoutscouts.unit;
 
 import org.junit.jupiter.api.Test;
 
+import com.scoutscouts.web.dto.AuthDtos.LoginRequest;
 import com.scoutscouts.web.dto.AuthDtos.RegisterRequest;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -22,5 +23,14 @@ public class AuthDtoUnitTest {
         assertEquals("Nome", req.fullName());
         assertEquals("email@test.com", req.email());
         assertEquals("OWNER", req.role());
+    }
+
+    // EPIC2 -> User Login (KAN-10)
+    @Test
+    void testLoginRequest_Creation() {
+        LoginRequest req = new LoginRequest("login@test.com", "senha");
+
+        assertEquals("login@test.com", req.email());
+        assertEquals("senha", req.password());
     }
 }
