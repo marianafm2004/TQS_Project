@@ -2,6 +2,7 @@ package com.scoutscouts.service;
 
 import com.scoutscouts.model.AppUser;
 import com.scoutscouts.repository.AppUserRepository;
+import com.scoutscouts.web.dto.UserDtos.ChangePasswordRequest;
 import com.scoutscouts.web.dto.UserDtos.UpdateProfileRequest;
 import com.scoutscouts.web.dto.UserDtos.UserProfileResponse;
 import org.junit.jupiter.api.BeforeEach;
@@ -155,5 +156,29 @@ public class UserServiceTest {
 
         assertThat(resp.email()).isEqualTo("user@test.com"); 
         assertThat(resp.fullName()).isEqualTo("Original Name");
+    }
+
+    @Test
+    void getUserPublicProfile_ShouldReturnZeroRating_WhenRatingIsNull() {
+        user.setPrivateProfile(true);
+        user.setAvgRating(null); 
+        
+        when(authService.getUserOrThrow(1L)).thenReturn(user);
+
+        UserProfileResponse resp = userService.getUserPublicProfile(1L);
+
+        assertThat(resp.avgRating()).isEqualTo(0.0);
+    }
+
+    @Test
+    void changePassword_ShouldThrow_WhenNewPasswordIsNull() {
+        ChangePasswordRequest req = new ChangePasswordRequest("oldPass", null);
+        
+        when(authService.getUserOrThrow(1L)).thenReturn(user);
+        when(passwordEncoder.matches("oldPass", "oldHash")).thenReturn(true);
+
+        assertThatThrownBy(() -> userService.changePassword(1L, req))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("New password must be at least 6 characters");
     }
 }
