@@ -37,18 +37,21 @@ class AuthControllerIntegrationTest {
         userRepo.deleteAll();
     }
 
+
+    // EPIC1 -> User Account Creation (KAN-9)
+    
     @Test
     void register_thenLogin_shouldWork() throws Exception {
         // NOTE: controller is mapped at /auth (see AuthController), so use /auth/register and /auth/login
-        RegisterRequest reg = new RegisterRequest("Integration User", "integ@example.com", "pw12345", null, null);
-        mockMvc.perform(post("/auth/register")
+        RegisterRequest reg = new RegisterRequest("Integration User", "integ@example.com", "password12345", null, null);
+        mockMvc.perform(post("/api/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(reg)))
                 .andExpect(status().isOk());
 
         // Login with same credentials
-        LoginRequest login = new LoginRequest("integ@example.com", "pw12345");
-        String loginResp = mockMvc.perform(post("/auth/login")
+        LoginRequest login = new LoginRequest("integ@example.com", "password12345");
+        String loginResp = mockMvc.perform(post("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(login)))
                 .andExpect(status().isOk())
