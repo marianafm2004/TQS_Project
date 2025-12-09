@@ -181,4 +181,64 @@ public class UserServiceTest {
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("New password must be at least 6 characters");
     }
+
+    @Test
+    void updateProfile_ShouldSkipLogic_WhenFieldsAreBlankOrNull() {
+        // Envia strings vazias "" ou espaços "  " para testar o .isBlank()
+        // Isto obriga o código a TESTAR O 'ELSE' (não entrar no if)
+        UpdateProfileRequest req = new UpdateProfileRequest(
+            "Name", 
+            "",       // Phone vazio (testa o !isBlank)
+            "   ",    // Location espaços (testa o !isBlank)
+            null,     // Bio null
+            null, 
+            null
+        );
+        
+        when(authService.getUserOrThrow(1L)).thenReturn(user);
+        when(userRepo.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        userService.updateProfile(1L, req);
+
+        // Garante que os valores antigos NÃO mudaram (ou seja, o if foi saltado)
+        assertThat(user.getPhone()).isEqualTo("123");       // Valor original do setUp()
+        assertThat(user.getLocation()).isEqualTo("Lisbon"); // Valor original do setUp()
+    }
+
+    @Test
+    void getUserProfile_ShouldReturnData_WhenCalled() {
+        when(authService.getUserOrThrow(1L)).thenReturn(user);
+
+        UserProfileResponse response = userService.getUserProfile(1L);
+
+        assertThat(response).isNotNull();
+        assertThat(response.id()).isEqualTo(1L);
+    }
+
+    @Test
+    void changePassword_ShouldSaveUser_WhenEverythingIsValid() {
+        ChangePasswordRequest req = new ChangePasswordRequest("oldPass", "newPass123");
+        
+        when(authService.getUserOrThrow(1L)).thenReturn(user);
+        when(passwordEncoder.matches("oldPass", "oldHash")).thenReturn(true); // Password antiga correta
+        when(passwordEncoder.encode("newPass123")).thenReturn("newHashEncoded");
+
+        userService.changePassword(1L, req);
+
+        // Verifica se o save foi chamado (isto mata as linhas vermelhas do userRepo.save)
+        verify(userRepo).save(user);
+        assertThat(user.getPasswordHash()).isEqualTo("newHashEncoded");
+    }
+
+    @Test
+    void changePassword_ShouldThrow_WhenCurrentPasswordIsWrong() {
+        ChangePasswordRequest req = new ChangePasswordRequest("wrongPass", "newPass123");
+        
+        when(authService.getUserOrThrow(1L)).thenReturn(user);
+        when(passwordEncoder.matches("wrongPass", "oldHash")).thenReturn(false);
+
+        assertThatThrownBy(() -> userService.changePassword(1L, req))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("Current password is incorrect");
+    }
 }
