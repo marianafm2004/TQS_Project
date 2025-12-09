@@ -27,6 +27,9 @@
         <rest-assured.version>5.4.0</rest-assured.version>
         <cucumber.version>7.14.0</cucumber.version>
         <playwright.version>1.43.0</playwright.version>
+
+        <sonar.organization>scout-scouts</sonar.organization>
+
     </properties>
 
     <dependencies>

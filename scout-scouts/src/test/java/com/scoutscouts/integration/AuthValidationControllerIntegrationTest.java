@@ -33,10 +33,13 @@ class AuthValidationControllerIntegrationTest {
         userRepo.deleteAll();
     }
 
+
+    // EPIC1 -> User Account Creation (KAN-9)
+    
     @Test
     void register_shouldRejectInvalidEmail() throws Exception {
         RegisterRequest reg = new RegisterRequest("Invalid Email", "not-an-email", "strongPass1", null, null);
-        mockMvc.perform(post("/auth/register")
+        mockMvc.perform(post("/api/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(reg)))
                 .andExpect(status().is4xxClientError());
@@ -45,7 +48,7 @@ class AuthValidationControllerIntegrationTest {
     @Test
     void register_shouldRejectShortPassword() throws Exception {
         RegisterRequest reg = new RegisterRequest("Short PW", "shortpw@example.com", "123", null, null);
-        mockMvc.perform(post("/auth/register")
+        mockMvc.perform(post("/api/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(reg)))
                 .andExpect(status().is4xxClientError());
@@ -62,7 +65,7 @@ class AuthValidationControllerIntegrationTest {
         userRepo.save(existing);
 
         RegisterRequest reg = new RegisterRequest("Duplicate", "exists@example.com", "strongPass1", null, null);
-        mockMvc.perform(post("/auth/register")
+        mockMvc.perform(post("/api/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(reg)))
                 .andExpect(status().is4xxClientError());

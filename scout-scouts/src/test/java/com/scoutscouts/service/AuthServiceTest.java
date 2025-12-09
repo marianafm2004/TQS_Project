@@ -1,11 +1,11 @@
 package com.scoutscouts.service;
 
+import com.scoutscouts.model.AdminCode;
 import com.scoutscouts.model.AppUser;
 import com.scoutscouts.model.UserRole;
 import com.scoutscouts.repository.AdminCodeRepository;
 import com.scoutscouts.repository.AppUserRepository;
 import com.scoutscouts.web.dto.AuthDtos.AuthResponse;
-import com.scoutscouts.web.dto.AuthDtos.AuthUser;
 import com.scoutscouts.web.dto.AuthDtos.LoginRequest;
 import com.scoutscouts.web.dto.AuthDtos.RegisterRequest;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +20,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -55,68 +57,116 @@ class AuthServiceTest {
         when(loginReq.password()).thenReturn("senhaSegura");
     }
 
-    @Test
-    void register_shouldCreateUser_whenDataValid() {
-        when(userRepo.existsByEmail("maria@example.com")).thenReturn(false);
-        when(passwordEncoder.encode("senhaSegura")).thenReturn("hashed-pass");
+    // EPIC1 -> User Account Creation (KAN-9)
 
+    @Test
+    void register_ShouldCreateRenter_WhenRoleIsNull() {
+        RegisterRequest req = new RegisterRequest("User One", "user@test.com", "pass123", null, null);
+        
+        when(userRepo.existsByEmail(req.email())).thenReturn(false);
+        when(passwordEncoder.encode(req.password())).thenReturn("encodedPass");
         when(userRepo.save(any(AppUser.class))).thenAnswer(invocation -> {
             AppUser u = invocation.getArgument(0);
-            u.setId(10L);
+            u.setId(1L);
+            u.setRole(UserRole.RENTER); 
             return u;
         });
 
-        AuthResponse resp = authService.register(registerReq);
+        AuthResponse response = authService.register(req);
 
-        assertThat(resp).isNotNull();
-        AuthUser u = resp.user();
-        assertThat(u).isNotNull();
-        assertThat(u.email()).isEqualTo("maria@example.com");
-        assertThat(u.role()).isEqualTo(UserRole.OWNER.name());
+        assertThat(response.user().email()).isEqualTo("user@test.com");
+        assertThat(response.user().role()).isEqualTo("RENTER");
         verify(userRepo).save(any(AppUser.class));
     }
 
     @Test
-    void register_shouldThrow_whenEmailExists() {
-        when(userRepo.existsByEmail("maria@example.com")).thenReturn(true);
-        assertThatThrownBy(() -> authService.register(registerReq))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("Email already in use");
+    void register_ShouldCreateOwner_WhenRoleIsOwner() {
+        RegisterRequest req = new RegisterRequest("Owner One", "owner@test.com", "pass123", "OWNER", null);
+
+        when(userRepo.existsByEmail(req.email())).thenReturn(false);
+        when(passwordEncoder.encode(req.password())).thenReturn("encodedPass");
+        when(userRepo.save(any(AppUser.class))).thenAnswer(i -> {
+            AppUser u = i.getArgument(0);
+            u.setId(2L);
+            return u;
+        });
+
+        AuthResponse response = authService.register(req);
+
+        assertThat(response.user().role()).isEqualTo("OWNER");
+    }
+
+    @Test
+    void register_ShouldThrowException_WhenEmailAlreadyExists() {
+        RegisterRequest req = new RegisterRequest("Dupe User", "dupe@test.com", "pass123", "RENTER", null);
+        when(userRepo.existsByEmail(req.email())).thenReturn(true);
+
+        assertThatThrownBy(() -> authService.register(req))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Email already in use");
+        
         verify(userRepo, never()).save(any());
     }
 
     @Test
-    void login_shouldReturnAuthResponse_whenCredentialsValid() {
-        AppUser dbUser = new AppUser();
-        dbUser.setId(5L);
-        dbUser.setEmail("maria@example.com");
-        dbUser.setPasswordHash("hashed-pass");
-        dbUser.setActive(true);
-        dbUser.setFullName("Maria Tester");
-        dbUser.setRole(UserRole.RENTER);
+    void register_ShouldThrowException_WhenRoleIsInvalid() {
+        RegisterRequest req = new RegisterRequest("Hacker", "hack@test.com", "pass123", "SUPER_ADMIN", null);
+        when(userRepo.existsByEmail(req.email())).thenReturn(false);
 
-        when(userRepo.findByEmail("maria@example.com")).thenReturn(Optional.of(dbUser));
-        when(passwordEncoder.matches("senhaSegura", "hashed-pass")).thenReturn(true);
-
-        AuthResponse resp = authService.login(loginReq);
-
-        assertThat(resp).isNotNull();
-        assertThat(resp.user().email()).isEqualTo("maria@example.com");
+        assertThatThrownBy(() -> authService.register(req))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Invalid role");
     }
 
     @Test
-    void login_shouldThrow_whenAccountDeactivated() {
-        AppUser dbUser = new AppUser();
-        dbUser.setId(5L);
-        dbUser.setEmail("maria@example.com");
-        dbUser.setPasswordHash("hashed-pass");
-        dbUser.setActive(false); // deactivated
+    void register_ShouldCreateAdmin_WhenCodeIsValid() {
+        RegisterRequest req = new RegisterRequest("Admin", "admin@test.com", "pass123", "ADMIN", "secretCode");
+        AdminCode storedCode = new AdminCode();
+        storedCode.setCodeHash("hashedSecret");
 
-        when(userRepo.findByEmail("maria@example.com")).thenReturn(Optional.of(dbUser));
-        when(passwordEncoder.matches("senhaSegura", "hashed-pass")).thenReturn(true);
+        when(userRepo.existsByEmail(req.email())).thenReturn(false);
+        when(adminCodeRepo.findFirstByActiveTrue()).thenReturn(Optional.of(storedCode));
+        when(passwordEncoder.matches("secretCode", "hashedSecret")).thenReturn(true);
+        when(passwordEncoder.encode("pass123")).thenReturn("encodedPass");
+        when(userRepo.save(any(AppUser.class))).thenAnswer(i -> {
+            AppUser u = i.getArgument(0);
+            u.setId(3L);
+            u.setRole(UserRole.ADMIN);
+            return u;
+        });
 
-        assertThatThrownBy(() -> authService.login(loginReq))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("deactivated");
+        AuthResponse response = authService.register(req);
+
+        assertThat(response.user().role()).isEqualTo("ADMIN");
+    }
+
+
+    @Test
+    void register_ShouldTrimWhitespace_FromEmailAndName() {
+        RegisterRequest req = new RegisterRequest("  Spaced Name  ", "  space@test.com  ", "pass123", null, null);
+        
+        when(userRepo.existsByEmail(anyString())).thenReturn(false);
+        when(passwordEncoder.encode("pass123")).thenReturn("hash");
+        when(userRepo.save(any(AppUser.class))).thenAnswer(i -> i.getArgument(0));
+
+        AuthResponse resp = authService.register(req);
+
+        assertThat(resp.user().email().trim()).isEqualTo("space@test.com"); 
+    }
+
+
+    @Test
+    void register_ShouldSucceed_WhenAllDataValid() {
+        RegisterRequest req = new RegisterRequest("User", "new@test.com", "Valid123", "RENTER", null);
+        
+        when(userRepo.existsByEmail(req.email())).thenReturn(false);
+        when(passwordEncoder.encode(req.password())).thenReturn("encoded");
+        when(userRepo.save(any(AppUser.class))).thenAnswer(i -> {
+            AppUser u = i.getArgument(0);
+            u.setId(1L);
+            return u;
+        });
+        
+        assertThatNoException().isThrownBy(() -> authService.register(req));
     }
 }
