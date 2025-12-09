@@ -51,7 +51,7 @@ public class AdminController {
                 .filter(user -> search == null || 
                         user.getFullName().toLowerCase().contains(search.toLowerCase()) ||
                         user.getEmail().toLowerCase().contains(search.toLowerCase()))
-                .skip(page * size)
+                .skip((long)page * size)
                 .limit(size)
                 .collect(Collectors.toList());
         
