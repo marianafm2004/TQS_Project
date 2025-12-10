@@ -1,4 +1,4 @@
-package com.scoutscouts.integration;
+package com.scoutscouts.integration.epic1;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.scoutscouts.model.AppUser;
@@ -56,7 +56,6 @@ class AuthValidationControllerIntegrationTest {
 
     @Test
     void register_shouldRejectDuplicateEmail() throws Exception {
-        // create existing user
         AppUser existing = new AppUser();
         existing.setFullName("Exists");
         existing.setEmail("exists@example.com");

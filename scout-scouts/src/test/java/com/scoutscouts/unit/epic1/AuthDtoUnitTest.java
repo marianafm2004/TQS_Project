@@ -1,4 +1,4 @@
-package com.scoutscouts.unit;
+package com.scoutscouts.unit.epic1;
 
 import org.junit.jupiter.api.Test;
 
@@ -7,7 +7,7 @@ import com.scoutscouts.web.dto.AuthDtos.RegisterRequest;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class AuthDtoUnitTest {
+class AuthDtoUnitTest {
     
     // EPIC1 -> User Account Creation (KAN-9)
     @Test

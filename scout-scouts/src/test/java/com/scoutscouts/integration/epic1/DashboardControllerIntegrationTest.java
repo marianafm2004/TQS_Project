@@ -1,4 +1,4 @@
-package com.scoutscouts.integration;
+package com.scoutscouts.integration.epic1;
 
 import com.scoutscouts.model.AppUser;
 import com.scoutscouts.model.UserRole;
@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
-public class DashboardControllerIntegrationTest {
+class DashboardControllerIntegrationTest {
     
     @Autowired private MockMvc mockMvc;
     @Autowired private AppUserRepository userRepo;

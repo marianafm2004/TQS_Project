@@ -1,4 +1,4 @@
-package com.scoutscouts.unit;
+package com.scoutscouts.unit.epic1;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import com.scoutscouts.model.AppUser;
 import com.scoutscouts.model.UserRole;
 
-public class UserUnitTest {
+class UserUnitTest {
 
     // EPIC1 -> User Account Creation (KAN-9)
 
@@ -60,13 +60,13 @@ public class UserUnitTest {
     // EPIC1 -> Edit Owner Profile (KAN-12)
 
     @Test
-    void testAppUser_PreUpdate_UpdatesTimestamp() throws InterruptedException {
+    void testAppUser_PreUpdate_UpdatesTimestamp(){
         AppUser user = new AppUser();
-        Instant initialUpdate = user.getUpdatedAt();
+        Instant past = user.getUpdatedAt();
+        user.setUpdatedAt(past);
 
-        Thread.sleep(10); 
         user.touchUpdatedAt();
         
-        assertTrue(user.getUpdatedAt().isAfter(initialUpdate), "UpdatedAt should update after modification");
+        assertTrue(user.getUpdatedAt().isAfter(past), "UpdatedAt should update after modification");
     }   
 }
