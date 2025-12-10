@@ -1,12 +1,12 @@
 # This workflow builds the Maven project and runs tests on every push and pull request
-/*
+
 name: Maven CI
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main, develop]
   pull_request:
-    branches: [ main, develop ]
+    branches: [ main, develop]
 
 jobs:
   build:
@@ -24,16 +24,16 @@ jobs:
         cache: maven
 
     - name: Build with Maven
-      working-directory: ./backend
+      working-directory: ./scout-scouts
       run: mvn -B package --file pom.xml
 
     - name: Run tests
-      working-directory: ./backend
+      working-directory: ./scout-scouts
       run: mvn test
 
     - name: Generate test report
       if: always()
-      working-directory: ./backend
+      working-directory: ./scout-scouts
       run: mvn surefire-report:report
 
     - name: Upload test results
@@ -41,15 +41,10 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: test-results
-        path: backend/target/surefire-reports/
+        path: scout-scouts/target/surefire-reports/
 
     - name: Upload build artifact
       uses: actions/upload-artifact@v4
       with:
         name: build-artifact
-        path: backend/target/*.jar
-
-
-
-POR PORJECT KEY QUNAOD CRIAR SONAR
-*/
+        path: scout-scouts/target/*.jar
