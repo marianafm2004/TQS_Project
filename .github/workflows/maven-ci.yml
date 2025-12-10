@@ -48,7 +48,3 @@ jobs:
       with:
         name: build-artifact
         path: backend/target/*.jar
-
-
-
-POR PORJECT KEY QUNAOD CRIAR SONAR
