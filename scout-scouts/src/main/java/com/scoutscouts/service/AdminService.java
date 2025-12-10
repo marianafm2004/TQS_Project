@@ -7,7 +7,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -43,7 +42,7 @@ public class AdminService {
                 .skip((long) page * size)
                 .limit(size)
                 .map(this::toUserResponse)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     // Obtain a single user
@@ -58,13 +57,12 @@ public class AdminService {
         verifyAdmin(adminId);
         AppUser user = authService.getUserOrThrow(userId);
 
-        if (request.active() != null) {
-            if (request.active() && !user.isActive()) {
-                throw new IllegalArgumentException("Cannot reactivate user. Users can only be deactivated.");
-            }
-            if (!request.active()) {
-                user.setActive(false);
-            }
+        if (Boolean.TRUE.equals(request.active()) && !user.isActive()) {
+            throw new IllegalArgumentException("Cannot reactivate user. Users can only be deactivated.");
+        }
+
+        if (Boolean.FALSE.equals(request.active())) {
+            user.setActive(false);
         }
 
         userRepo.save(user);

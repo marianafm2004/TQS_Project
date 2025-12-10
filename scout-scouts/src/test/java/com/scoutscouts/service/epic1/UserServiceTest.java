@@ -29,7 +29,7 @@ import com.scoutscouts.web.dto.UserDtos.UserProfileResponse;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-public class UserServiceTest {
+class UserServiceTest {
 
      @Mock
     private AppUserRepository userRepo;

@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
-public class DashboardControllerIntegrationTest {
+class DashboardControllerIntegrationTest {
     
     @Autowired private MockMvc mockMvc;
     @Autowired private AppUserRepository userRepo;
