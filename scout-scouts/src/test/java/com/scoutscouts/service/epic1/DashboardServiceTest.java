@@ -1,9 +1,11 @@
-package com.scoutscouts.service;
+package com.scoutscouts.service.epic1;
 
 import com.scoutscouts.model.AppUser;
 import com.scoutscouts.model.UserRole;
 import com.scoutscouts.repository.ItemRepository;
 import com.scoutscouts.repository.RentalRepository;
+import com.scoutscouts.service.AuthService;
+import com.scoutscouts.service.DashboardService;
 import com.scoutscouts.service.DashboardService.OwnerDashboard;
 import com.scoutscouts.service.DashboardService.RenterDashboard;
 import org.junit.jupiter.api.BeforeEach;

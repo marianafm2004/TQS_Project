@@ -1,4 +1,4 @@
-package com.scoutscouts.unit;
+package com.scoutscouts.unit.epic1;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

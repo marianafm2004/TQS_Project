@@ -1,4 +1,4 @@
-package com.scoutscouts.integration;
+package com.scoutscouts.integration.epic1;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
