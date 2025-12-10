@@ -24,16 +24,16 @@ jobs:
         cache: maven
 
     - name: Build with Maven
-      working-directory: ./backend
+      working-directory: ./scout-scouts
       run: mvn -B package --file pom.xml
 
     - name: Run tests
-      working-directory: ./backend
+      working-directory: ./scout-scouts
       run: mvn test
 
     - name: Generate test report
       if: always()
-      working-directory: ./backend
+      working-directory: ./scout-scouts
       run: mvn surefire-report:report
 
     - name: Upload test results
@@ -41,10 +41,10 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: test-results
-        path: backend/target/surefire-reports/
+        path: scout-scouts/target/surefire-reports/
 
     - name: Upload build artifact
       uses: actions/upload-artifact@v4
       with:
         name: build-artifact
-        path: backend/target/*.jar
+        path: scout-scouts/target/*.jar
