@@ -2,10 +2,8 @@
 
 package com.scoutscouts.service;
 
-import com.scoutscouts.model.AdminCode;
 import com.scoutscouts.model.AppUser;
 import com.scoutscouts.model.UserRole;
-import com.scoutscouts.repository.AdminCodeRepository;
 import com.scoutscouts.repository.AppUserRepository;
 import com.scoutscouts.web.dto.AuthDtos.AuthResponse;
 import com.scoutscouts.web.dto.AuthDtos.AuthUser;
@@ -20,14 +18,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuthService {
 
     private final AppUserRepository userRepo;
-    private final AdminCodeRepository adminCodeRepo;
     private final PasswordEncoder passwordEncoder;
 
+    // CONSTRUTOR ATUALIZADO: AdminCodeRepository removido
     public AuthService(AppUserRepository userRepo,
-                       AdminCodeRepository adminCodeRepo,
                        PasswordEncoder passwordEncoder) {
         this.userRepo = userRepo;
-        this.adminCodeRepo = adminCodeRepo;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -38,18 +34,11 @@ public class AuthService {
 
         UserRole role = parseRole(req.role());
 
-        // If registering as ADMIN, validate admin code (very simple example)
+        // LÓGICA DE ADMIN CODE REMOVIDA:
         if (role == UserRole.ADMIN) {
-            AdminCode code = adminCodeRepo.findFirstByActiveTrue()
-                    .orElseThrow(() -> new IllegalStateException("No active admin code configured"));
-            if (req.adminCode() == null || req.adminCode().isBlank()) {
-                throw new IllegalArgumentException("Admin code required for admin registration");
-            }
-            // In real life, adminCode would also be hashed; for now assume plain text
-            if (!passwordEncoder.matches(req.adminCode(), code.getCodeHash())) {
-                throw new IllegalArgumentException("Invalid admin code");
-            }
+            System.out.println("ADMIN user registration accepted without code check.");
         }
+        // FIM DA LÓGICA REMOVIDA
 
         AppUser user = new AppUser();
         user.setFullName(req.fullName());
@@ -83,6 +72,13 @@ public class AuthService {
         return userRepo.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
     }
+    
+    public void verifyAdmin(Long userId) {
+        AppUser user = getUserOrThrow(userId);
+        if (user.getRole() != UserRole.ADMIN) {
+            throw new IllegalStateException("Access denied: only ADMIN role is permitted for this action.");
+        }
+    }
 
     private AuthUser toAuthUser(AppUser user) {
         return new AuthUser(
@@ -91,7 +87,6 @@ public class AuthService {
                 user.getEmail(),
                 user.getRole().name(),
                 user.isVerifiedOwner(),
-                // NOVOS CAMPOS DO RATING
                 user.getAvgRating(),
                 user.getRatingCount()
         );

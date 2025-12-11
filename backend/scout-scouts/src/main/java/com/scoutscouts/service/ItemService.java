@@ -88,7 +88,20 @@ public class ItemService {
                 .map(this::toSummary)
                 .collect(Collectors.toList());
     }
+    public List<ItemSummary> getAllItemsForAdmin(Long adminId) {
+        AppUser admin = authService.getUserOrThrow(adminId);
+        if (admin.getRole() != UserRole.ADMIN) {
+            throw new IllegalStateException("Access denied: Admin only");
+        }
 
+        // Retorna TODOS os itens (incluindo INACTIVE se existirem)
+        // Ordenados por Owner para facilitar a tua visualização "organizada"
+        return itemRepo.findAll().stream()
+                .sorted(Comparator.comparing((Item i) -> i.getOwner().getFullName())
+                        .thenComparing(Item::getCreatedAt).reversed())
+                .map(this::toSummary)
+                .collect(Collectors.toList());
+    }
     public ItemDetails createItem(Long ownerId, ItemRequest req) {
         System.out.println("===== CREATE ITEM SERVICE =====");
         System.out.println("Owner ID: " + ownerId);

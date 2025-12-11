@@ -3,11 +3,17 @@ package com.scoutscouts.service;
 import com.scoutscouts.model.*;
 import com.scoutscouts.repository.RentalRepository;
 import com.scoutscouts.repository.ItemRepository;
+import com.scoutscouts.repository.AppUserRepository;
+import com.scoutscouts.web.dto.AdminDtos.AdminStats;
+import com.scoutscouts.web.dto.AdminDtos.ItemRentalsHistory;
+import com.scoutscouts.web.dto.RentalDtos;
+import com.scoutscouts.web.dto.RentalDtos.RentalSummary;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -16,23 +22,107 @@ import java.util.stream.Collectors;
 public class DashboardService {
 
     private final RentalRepository rentalRepo;
-    private final ItemRepository itemRepo;
+    private final ItemRepository itemRepository;
+    private final AppUserRepository userRepo;
     private final AuthService authService;
+    private final RentalService rentalService; 
 
     public DashboardService(RentalRepository rentalRepo,
-                           ItemRepository itemRepo,
-                           AuthService authService) {
+                            ItemRepository itemRepository,
+                            AppUserRepository userRepo,
+                            AuthService authService,
+                            RentalService rentalService) { 
         this.rentalRepo = rentalRepo;
-        this.itemRepo = itemRepo;
+        this.itemRepository = itemRepository;
+        this.userRepo = userRepo;
         this.authService = authService;
+        this.rentalService = rentalService;
     }
 
-    // Dashboard para renter
-    public RenterDashboard getRenterDashboard(Long renterId) {
-        AppUser renter = authService.getUserOrThrow(renterId);
+    // --- 1. ESTATÍSTICAS GLOBAIS PARA ADMIN ---
+
+    public AdminStats getAdminStats(Long userId) {
+        authService.verifyAdmin(userId); 
+
+        // 1. Contagens de Entidades
+        long totalUsers = userRepo.count();
+        long totalOwners = userRepo.countByRole(UserRole.OWNER);
+        long totalItems = itemRepository.count();
+        long totalRentals = rentalRepo.count();
+
+        // 2. Contagens de Alugueres por Estado
+        long completedRentals = rentalRepo.countByStatus(RentalStatus.COMPLETED);
+        long activeRentals = rentalRepo.countByStatus(RentalStatus.ACTIVE);
+        long disputedRentals = rentalRepo.countByStatus(RentalStatus.DISPUTED);
         
-        // Para agora, retornar dashboard vazio já que ainda não temos rentals
-        // Quando tivermos o RentalService implementado, vamos buscar rentals reais
+        // 3. Métrica Agregada: Média de Ratings da Plataforma
+        List<BigDecimal> allUserRatings = userRepo.findAll().stream()
+            .map(AppUser::getAvgRating)
+            .filter(r -> r != null && r.compareTo(BigDecimal.ZERO) > 0)
+            .collect(Collectors.toList());
+
+        BigDecimal sumRatings = allUserRatings.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal avgRatingPlatform = BigDecimal.ZERO;
+        long ratedUsers = allUserRatings.size();
+
+        if (ratedUsers > 0) {
+            avgRatingPlatform = sumRatings.divide(BigDecimal.valueOf(ratedUsers), 2, RoundingMode.HALF_UP);
+        }
+        
+        // 4. CORREÇÃO DE RECEITA: Somar TotalPrice APENAS dos alugueres COMPLETOS
+        
+        BigDecimal totalGrossCompleted = rentalRepo.sumTotalPriceByStatus(RentalStatus.COMPLETED);
+        
+        // Se a soma for null (se não houver alugueres concluídos), use zero
+        if (totalGrossCompleted == null) {
+            totalGrossCompleted = BigDecimal.ZERO;
+        }
+
+        // Calcula 10% de comissão
+        BigDecimal totalRevenueSimulated = totalGrossCompleted.multiply(BigDecimal.valueOf(0.10)).setScale(2, RoundingMode.HALF_UP);
+
+
+        return new AdminStats(
+            totalUsers,
+            totalOwners,
+            totalItems,
+            totalRentals,
+            completedRentals,
+            activeRentals,
+            disputedRentals,
+            avgRatingPlatform,
+            totalRevenueSimulated
+        );
+    }
+    
+    // --- 2. HISTÓRICO DE ALUGUER POR ITEM (PARA ADMIN) ---
+
+    public ItemRentalsHistory getItemRentalHistory(Long itemId) {
+        // 1. Buscar o Item
+        com.scoutscouts.model.Item item = itemRepository.findById(itemId)
+            .orElseThrow(() -> new IllegalArgumentException("Item not found."));
+
+        // 2. Buscar TODOS os alugueres do item (Usando RentalService injetado)
+        java.util.List<RentalDtos.RentalSummary> itemRentals = 
+            rentalService.getAllRentalsByItem(item.getId()); 
+
+        // 3. Compilar a resposta
+        return new ItemRentalsHistory(
+            item.getId(),
+            item.getName(),
+            item.getOwner().getFullName(),
+            item.getOwner().getEmail(),
+            item.getAvgRating(),
+            itemRentals
+        );
+    }
+    
+    // --- 3. PLACEHOLDERS PARA DASHBOARDS (Locador/Proprietário) ---
+
+    public RenterDashboard getRenterDashboard(Long renterId) {
+        authService.getUserOrThrow(renterId);
+        
+        // Lógica para filtrar alugueres reais do Renter aqui...
         
         return new RenterDashboard(
             List.of(), // pending
@@ -43,11 +133,11 @@ public class DashboardService {
         );
     }
 
-    // Dashboard para owner
     public OwnerDashboard getOwnerDashboard(Long ownerId) {
-        AppUser owner = authService.getUserOrThrow(ownerId);
+        authService.getUserOrThrow(ownerId);
         
-        // Retornar vazio por agora
+        // Lógica para filtrar pedidos de aluguer reais para o Owner aqui...
+        
         return new OwnerDashboard(
             List.of(), // pendingRequests
             List.of(), // activeRentals  
@@ -55,7 +145,8 @@ public class DashboardService {
         );
     }
 
-    // Inner classes for dashboard responses
+    // --- 4. DTOs INTERNOS DO DASHBOARD ---
+
     public record RenterDashboard(
             List<RentalSummary> pending,
             List<RentalSummary> approved,
@@ -68,15 +159,5 @@ public class DashboardService {
             List<RentalSummary> pendingRequests,
             List<RentalSummary> activeRentals,
             List<RentalSummary> rentalHistory
-    ) {}
-
-    // Simple summary for now - será preenchido quando tivermos rentals
-    public record RentalSummary(
-            Long id,
-            String itemName,
-            String status,
-            LocalDate startDate,
-            LocalDate endDate,
-            String ownerName
     ) {}
 }

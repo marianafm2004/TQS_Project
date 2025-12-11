@@ -2,22 +2,22 @@ package com.scoutscouts.web.dto;
 
 import com.scoutscouts.model.RentalStatus;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
 public class RentalDtos {
 
-    // Request inicial
+    // Request inicial (Agora com dados de pagamento)
     public record RentalRequest(
-        Long itemId,
-        LocalDate startDate,
-        LocalDate endDate,
-        String notes,
-        // Novos campos para pagamento
-        String cardNumber,
-        String cardExpiry,
-        String cardCvc
-) {}
+            Long itemId,
+            LocalDate startDate,
+            LocalDate endDate,
+            String notes,
+            String cardNumber,
+            String cardExpiry,
+            String cardCvc
+    ) {}
 
     // --- NOVOS DTOs DE CUSTÓDIA ---
     
@@ -40,6 +40,7 @@ public class RentalDtos {
     ) {}
     // ------------------------------
 
+    // Resumo para listas (Dashboard)
     public record RentalSummary(
             Long id,
             Long itemId,
@@ -47,6 +48,10 @@ public class RentalDtos {
             String itemImageUrl,
             Long ownerId,
             String ownerName,
+            // Campos adicionados para o Dashboard do Owner saber quem é o Renter
+            Long renterId,
+            String renterName,
+            // -----------------------------------------------------------------
             LocalDate startDate,
             LocalDate endDate,
             BigDecimal dailyPrice,
@@ -56,7 +61,7 @@ public class RentalDtos {
             String ownerNotes
     ) {}
 
-    // Detalhes completos (com novos campos de prova)
+    // Detalhes completos (Usado no Modal de Detalhes)
     public record RentalDetails(
             Long id,
             Long itemId,
@@ -77,12 +82,17 @@ public class RentalDtos {
             String renterNotes,
             String ownerNotes,
             
-            // Novos campos
+            // Campos de Custódia
             String pickupInstructions,
             List<String> ownerHandoverProofImages,
             List<String> renterReturnProofImages,
             String returnNotes,
             boolean renterConfirmedCondition,
+            
+            // Timestamps de Eventos
+            Instant droppedOffAt,
+            Instant pickedUpAt,
+            Instant returnedAt,
             
             String cancellationReason,
             int daysRented,
