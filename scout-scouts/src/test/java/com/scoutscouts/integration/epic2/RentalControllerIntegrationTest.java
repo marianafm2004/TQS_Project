@@ -1,8 +1,10 @@
 package com.scoutscouts.integration.epic2;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.scoutscouts.model.RentalStatus;
 import com.scoutscouts.service.RentalService; 
 import com.scoutscouts.web.dto.RentalDtos.RentalRequest;
+import com.scoutscouts.web.dto.RentalDtos.RentalSummary;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -13,11 +15,19 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
+
+import static org.hamcrest.Matchers.*; 
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -33,7 +43,7 @@ class RentalControllerIntegrationTest {
 
     private final String rentalEndpoint = "/api/rentals"; 
 
-    // EPIC2 -> Prevent overlaping bookings (KAN-26)
+    // EPIC3 -> Prevent overlaping bookings (KAN-26)
 
     @Test
     void createRental_Returns200Ok_OnSuccess() throws Exception {
@@ -108,5 +118,24 @@ class RentalControllerIntegrationTest {
     }
 
 
-    
+    // EPIC3 -> View ongoing and past rentals (KAN-25)
+
+    @Test
+    void getRentalsByOwner_ShouldReturn200AndListOfRentals() throws Exception {
+        Long ownerId = 10L;
+        
+        // Mock: O Service (que é mockado) devolve uma lista de sumários
+        when(rentalService.getRentalsByOwner(eq(ownerId))).thenReturn(
+            List.of(
+                new RentalSummary(1L, 100L, "Item A", null, ownerId, "Owner", LocalDate.now(), LocalDate.now(), BigDecimal.ONE, BigDecimal.TEN, RentalStatus.ACTIVE, null, null)
+            )
+        );
+
+        mockMvc.perform(get(rentalEndpoint + "/owner") // Endpoint: /api/rentals/owner
+                .header("X-User-Id", ownerId))
+            .andExpect(status().isOk()) // 200 OK
+            .andExpect(jsonPath("$", hasSize(1)))
+            .andExpect(jsonPath("$[0].itemName", is("Item A")))
+            .andExpect(jsonPath("$[0].status", is("ACTIVE")));
+    }
 }

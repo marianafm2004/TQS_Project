@@ -18,7 +18,7 @@ class RentalUnitTest {
         }
     }
 
-    // EPIC2 -> Prevent overlaping bookings (KAN-26)
+    // EPIC3 -> Prevent overlaping bookings (KAN-26)
 
     @Test
     void rental_ShouldPreventCreation_WhenEndDateIsBeforeStartDate() {
