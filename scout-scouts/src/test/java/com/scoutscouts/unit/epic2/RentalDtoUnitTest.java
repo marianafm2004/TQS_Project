@@ -13,16 +13,16 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class RentalDtoUnitTest {
     
-    private final LocalDate START_DATE = LocalDate.of(2026, 11, 1);
-    private final LocalDate END_DATE = LocalDate.of(2026, 11, 5);
+    private final LocalDate startDate = LocalDate.of(2026, 11, 1);
+    private final LocalDate endDate = LocalDate.of(2026, 11, 5);
 
     // EPIC3 -> Prevent overlaping bookings (KAN-26)
     @Test
     void testRentalRequest_CreationAndImmutability() {
         RentalRequest req = new RentalRequest(
             100L, 
-            START_DATE, 
-            END_DATE, 
+            startDate, 
+            endDate, 
             "Notas de Teste", 
             "1234567890123456", 
             "12/26", 
@@ -30,8 +30,8 @@ class RentalDtoUnitTest {
         );
 
         assertEquals(100L, req.itemId());
-        assertEquals(START_DATE, req.startDate());
-        assertEquals(END_DATE, req.endDate());
+        assertEquals(startDate, req.startDate());
+        assertEquals(endDate, req.endDate());
         assertEquals("Notas de Teste", req.notes());
 
         assertNotNull(req.cardNumber()); 
@@ -47,8 +47,8 @@ class RentalDtoUnitTest {
             "url_imagem.jpg", 
             10L, 
             "Owner Nome", 
-            START_DATE, 
-            END_DATE, 
+            startDate, 
+            endDate, 
             BigDecimal.valueOf(25.00), 
             BigDecimal.valueOf(100.00), 
             RentalStatus.ACTIVE, 

@@ -125,7 +125,7 @@ class RentalControllerIntegrationTest {
         Long ownerId = 10L;
         
         // Mock: O Service (que é mockado) devolve uma lista de sumários
-        when(rentalService.getRentalsByOwner(eq(ownerId))).thenReturn(
+        when(rentalService.getRentalsByOwner(ownerId)).thenReturn( 
             List.of(
                 new RentalSummary(1L, 100L, "Item A", null, ownerId, "Owner", LocalDate.now(), LocalDate.now(), BigDecimal.ONE, BigDecimal.TEN, RentalStatus.ACTIVE, null, null)
             )

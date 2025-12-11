@@ -219,7 +219,7 @@ class RentalServiceTest {
 
 
         assertThat(results).hasSize(2);
-        assertThat(results.stream().map(RentalSummary::id).collect(Collectors.toList()))
+        assertThat(results.stream().map(RentalSummary::id).toList())
             .containsExactlyInAnyOrder(1L, 2L);
 
 
