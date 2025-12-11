@@ -22,7 +22,6 @@ import java.util.List;
 import static org.hamcrest.Matchers.*; 
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -147,7 +146,7 @@ class RentalControllerIntegrationTest {
         Long renterId = 1L;
         
 
-        when(rentalService.getRentalsByRenter(eq(renterId))).thenReturn(
+        when(rentalService.getRentalsByRenter(renterId)).thenReturn(
             List.of(
                 new RentalSummary(1L, 100L, "Item B", null, 99L, "Owner Name", LocalDate.now(), LocalDate.now(), BigDecimal.ONE, BigDecimal.TEN, RentalStatus.PENDING, null, null)
             )

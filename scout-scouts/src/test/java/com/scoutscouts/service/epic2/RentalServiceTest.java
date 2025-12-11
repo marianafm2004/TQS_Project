@@ -31,7 +31,6 @@ import org.mockito.quality.Strictness;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 import java.math.BigDecimal; 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -233,7 +232,6 @@ class RentalServiceTest {
     void getRentalsByRenter_ShouldReturnCorrectSummaryList() {
      
         Long renterId = 1L; 
-        AppUser mockRenter = new AppUser();
         mockRenter.setId(renterId); 
         mockRenter.setRole(com.scoutscouts.model.UserRole.RENTER);
         
@@ -258,7 +256,7 @@ class RentalServiceTest {
 
 
         assertThat(results).hasSize(2);
-        assertThat(results.stream().map(RentalSummary::id).collect(Collectors.toList()))
+        assertThat(results.stream().map(RentalSummary::id).toList())
             .containsExactlyInAnyOrder(1L, 2L);
 
 
