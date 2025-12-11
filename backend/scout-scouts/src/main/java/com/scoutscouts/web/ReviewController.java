@@ -27,9 +27,24 @@ public class ReviewController {
         return ResponseEntity.ok(reviewService.createReview(userId, request));
     }
 
-    // GET /api/reviews/item/{itemId} - Obtém reviews por Item
+    // GET /api/reviews/item/{itemId} - Obtém todas as reviews de um Item
     @GetMapping("/item/{itemId}")
     public ResponseEntity<List<ReviewSummary>> getReviewsByItem(@PathVariable Long itemId) {
         return ResponseEntity.ok(reviewService.getReviewsByItem(itemId));
+    }
+
+    // NOVO: GET /api/reviews/user/{userId} - Obtém todas as reviews deixadas pelo Utilizador (para MyReviewsPage)
+    @GetMapping("/user/{userId}")
+    public ResponseEntity<List<ReviewSummary>> getReviewsByUser(@PathVariable Long userId) {
+        return ResponseEntity.ok(reviewService.getReviewsByUser(userId));
+    }
+
+    // NOVO: GET /api/reviews/item/{itemId}/user/{userId} - Obtém a review de um Utilizador para um Item específico
+    @GetMapping("/item/{itemId}/user/{userId}")
+    public ResponseEntity<ReviewSummary> getReviewByItemAndUser(
+            @PathVariable Long itemId,
+            @PathVariable Long userId) {
+        // Assume que o Service devolve Optional ou lança exceção se não for encontrado
+        return ResponseEntity.ok(reviewService.getReviewByItemAndUser(itemId, userId));
     }
 }

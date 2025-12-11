@@ -16,7 +16,7 @@ CREATE TABLE app_user (
     verified_owner    BOOLEAN      NOT NULL DEFAULT FALSE,
     notifications_enabled BOOLEAN  NOT NULL DEFAULT TRUE,
     private_profile   BOOLEAN      NOT NULL DEFAULT FALSE,
-    active            BOOLEAN      NOT NULL DEFAULT TRUE,
+active            BOOLEAN      NOT NULL DEFAULT TRUE,
     avg_rating        NUMERIC(3,2) NOT NULL DEFAULT 0.0,
     rating_count      INTEGER      NOT NULL DEFAULT 0,
     created_at        TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
@@ -25,7 +25,8 @@ CREATE TABLE app_user (
 
 CREATE INDEX idx_app_user_email ON app_user(email);
 
--- ADMIN CODES (for admin registration)
+--
+ ADMIN CODES (for admin registration)
 CREATE TABLE admin_code (
     id BIGSERIAL PRIMARY KEY,
     code_hash   VARCHAR(255) NOT NULL,
@@ -142,3 +143,16 @@ CREATE TABLE message (
 
 CREATE INDEX idx_message_conversation ON message(conversation_id);
 CREATE INDEX idx_message_sender       ON message(sender_id);
+
+-- NOVO: TABELA DE NOTIFICAÇÕES
+CREATE TABLE notification (
+    id BIGSERIAL PRIMARY KEY,
+    user_id     BIGINT      NOT NULL REFERENCES app_user(id),
+    type        VARCHAR(50) NOT NULL, -- e.g., 'NEW_MESSAGE', 'RENTAL_PICKUP_DUE', 'RENTAL_STATUS_UPDATE'
+    content     TEXT        NOT NULL, -- Mensagem a ser exibida (Ex: "O seu aluguer está pronto para levantamento")
+    related_id  BIGINT,     -- ID relacionado (Ex: rental_id, message_id)
+    is_read     BOOLEAN     NOT NULL DEFAULT FALSE,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_notification_user_read ON notification(user_id, is_read);

@@ -92,4 +92,13 @@ public class RentalController {
             @PathVariable Long rentalId) {
         return ResponseEntity.ok(rentalService.getRentalDetails(userId, rentalId));
     }
+
+
+@GetMapping("/item/{itemId}/active")
+    public ResponseEntity<List<RentalSummary>> getActiveRentalsByItem(
+            @RequestHeader("X-User-Id") Long userId, // Mantido para verificação de autenticação
+            @PathVariable Long itemId) {
+        // Chamada ao novo método do Service
+        return ResponseEntity.ok(rentalService.getActiveRentalsByItem(itemId));
+    }
 }

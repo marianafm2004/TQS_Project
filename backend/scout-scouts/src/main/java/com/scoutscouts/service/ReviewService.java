@@ -20,19 +20,21 @@ public class ReviewService {
     private final RentalRepository rentalRepo;
     private final ItemRepository itemRepo;
     private final AuthService authService;
-    private final AppUserRepository userRepo; // NOVO: Para atualizar o Owner
+    private final AppUserRepository userRepo;
 
     public ReviewService(ReviewRepository reviewRepo, 
                          RentalRepository rentalRepo, 
                          ItemRepository itemRepo, 
                          AuthService authService,
-                         AppUserRepository userRepo) { // Injeção do AppUserRepository
+                         AppUserRepository userRepo) {
         this.reviewRepo = reviewRepo;
         this.rentalRepo = rentalRepo;
         this.itemRepo = itemRepo;
         this.authService = authService;
         this.userRepo = userRepo;
     }
+
+    // ... createReview (mantido)
 
     public ReviewSummary createReview(Long userId, ReviewRequest req) {
         Rental rental = rentalRepo.findById(req.rentalId())
@@ -63,13 +65,13 @@ public class ReviewService {
         // 1. Atualizar Média do Item
         updateItemRating(rental.getItem());
         
-        // 2. NOVO: Atualizar Média do Owner
+        // 2. Atualizar Média do Owner
         updateOwnerRating(rental.getOwner());
 
         return toSummary(review);
     }
 
-    // Método que calcula e atualiza a média do ITEM
+    // Método que calcula e atualiza a média do ITEM (mantido)
     private void updateItemRating(Item item) {
         List<Review> reviews = reviewRepo.findByItemIdOrderByCreatedAtDesc(item.getId());
         
@@ -90,9 +92,8 @@ public class ReviewService {
         itemRepo.save(item);
     }
     
-    // NOVO MÉTODO: Calcula e atualiza a média do OWNER (Agrega todas as reviews dos seus itens)
+    // NOVO MÉTODO: Calcula e atualiza a média do OWNER (mantido)
     private void updateOwnerRating(AppUser owner) {
-        // Encontrar todos os itens deste Owner
         List<Item> items = itemRepo.findByOwner(owner);
 
         if (items.isEmpty()) {
@@ -103,8 +104,6 @@ public class ReviewService {
         }
 
         List<Long> itemIds = items.stream().map(Item::getId).collect(Collectors.toList());
-
-        // Encontrar todas as reviews de TODOS os itens deste Owner
         List<Review> allOwnerReviews = reviewRepo.findByItemIdIn(itemIds);
 
         if (allOwnerReviews.isEmpty()) {
@@ -121,25 +120,46 @@ public class ReviewService {
             owner.setRatingCount(count);
         }
 
-        userRepo.save(owner); // Salva o utilizador com o rating atualizado
+        userRepo.save(owner);
     }
 
+    // Método para obter reviews por Item (mantido)
     public List<ReviewSummary> getReviewsByItem(Long itemId) {
         return reviewRepo.findByItemIdOrderByCreatedAtDesc(itemId).stream()
                 .map(this::toSummary)
                 .collect(Collectors.toList());
     }
 
+    // NOVO MÉTODO: Obtém todas as reviews deixadas pelo Utilizador
+    public List<ReviewSummary> getReviewsByUser(Long userId) {
+        // Criar este método no ReviewRepository: findByRenterIdOrderByCreatedAtDesc
+        return reviewRepo.findByRenterIdOrderByCreatedAtDesc(userId).stream()
+                .map(this::toSummary)
+                .collect(Collectors.toList());
+    }
+
+    // NOVO MÉTODO: Obtém a review de um Utilizador para um Item específico
+    public ReviewSummary getReviewByItemAndUser(Long itemId, Long userId) {
+        Review review = reviewRepo.findByItemIdAndRenterId(itemId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("Review not found for this user and item."));
+        
+        return toSummary(review);
+    }
+
     private ReviewSummary toSummary(Review r) {
         AppUser reviewer = authService.getUserOrThrow(r.getRenterId());
+        Item item = itemRepo.findById(r.getItemId()).orElse(null); // Optional: para obter o nome do item
         
+        // Mapeamento melhorado para incluir o nome do item (necessário para MyReviewsPage)
         return new ReviewSummary(
             r.getId(),
             r.getRentalId(),
             reviewer.getFullName(),
             r.getRating(),
             r.getComment(),
-            r.getCreatedAt()
+            r.getCreatedAt(),
+            item != null ? item.getName() : "Unknown Item", // Adicionar o nome do item ao DTO
+            item != null ? item.getId() : null // Adicionar o ID do item
         );
     }
 }
