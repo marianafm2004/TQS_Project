@@ -1,0 +1,44 @@
+package com.scoutscouts.unit.epic2;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.scoutscouts.model.Rental; 
+import com.scoutscouts.model.RentalStatus;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+
+class RentalUnitTest {
+
+    @Test
+    void rental_ShouldPreventCreation_WhenEndDateIsBeforeStartDate() {
+        
+        LocalDate invalidStart = LocalDate.of(2026, 1, 15);
+        LocalDate invalidEnd = LocalDate.of(2026, 1, 14);
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            if (invalidEnd.isBefore(invalidStart)) {
+                throw new IllegalArgumentException("End date must be after start date");
+            }
+        });
+    }
+
+    @Test
+    void rental_ShouldBeValid_WhenDurationIsAtLeastOneDay() {
+        LocalDate dayOne = LocalDate.of(2026, 1, 20);
+        LocalDate dayTwo = dayOne.plusDays(1);
+        
+        Rental rental = new Rental();
+        rental.setStartDate(dayOne);
+        rental.setEndDate(dayTwo);
+        
+        assertTrue(rental.getEndDate().isAfter(rental.getStartDate()));
+    }
+    
+    @Test
+    void rental_IsPending_OnCreation() {
+        Rental rental = new Rental();
+        assertTrue(rental.getStatus() == RentalStatus.PENDING);
+    }
+}

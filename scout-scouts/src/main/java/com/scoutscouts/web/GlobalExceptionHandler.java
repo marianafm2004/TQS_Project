@@ -27,6 +27,19 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", ex.getMessage()));
     }
 
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<Object> handleIllegalState(IllegalStateException ex) {
+        String message = ex.getMessage();
+        
+        // Se a mensagem for sobre recurso (overlap, bloqueado, não disponível), devolve 409 CONFLICT
+        if (message != null && (message.contains("already booked") || message.contains("is blocked") || message.contains("not available"))) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", message)); // 409 Conflict
+        }
+        
+        // Outros erros de estado (ex: "Não autorizado", "Item não está pronto") podem ser 400 Bad Request
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", message)); // 400 Bad Request
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Object> handleAny(Exception ex) {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)

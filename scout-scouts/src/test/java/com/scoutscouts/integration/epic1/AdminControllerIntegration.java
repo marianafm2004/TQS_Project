@@ -99,7 +99,7 @@ class AdminControllerIntegrationTest {
     void nonAdmin_cannotAccessAdminEndpoints() throws Exception {
         mockMvc.perform(get("/api/admin/users")
                 .header("X-User-Id", renter.getId()))
-            .andExpect(status().is5xxServerError());
+            .andExpect(status().isBadRequest());
     }
 
     @Test
