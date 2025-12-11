@@ -4,9 +4,9 @@ name: Maven CI
 
 on:
   push:
-    branches: [ main, develop]
+    branches: [ main, develop ]
   pull_request:
-    branches: [ main, develop]
+    branches: [ main, develop ]
 
 jobs:
   build:
@@ -24,16 +24,16 @@ jobs:
         cache: maven
 
     - name: Build with Maven
-      working-directory: ./scout-scouts
+      working-directory: ./backend/scout-scouts
       run: mvn -B package --file pom.xml
 
     - name: Run tests
-      working-directory: ./scout-scouts
+      working-directory: ./backend/scout-scouts
       run: mvn test
 
     - name: Generate test report
       if: always()
-      working-directory: ./scout-scouts
+      working-directory: ./backend/scout-scouts
       run: mvn surefire-report:report
 
     - name: Upload test results
@@ -41,10 +41,10 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: test-results
-        path: scout-scouts/target/surefire-reports/
+        path: backend/scout-scouts/target/surefire-reports/
 
     - name: Upload build artifact
       uses: actions/upload-artifact@v4
       with:
         name: build-artifact
-        path: scout-scouts/target/*.jar
+        path: backend/scout-scouts/target/*.jar
