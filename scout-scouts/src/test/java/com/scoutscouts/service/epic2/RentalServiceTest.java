@@ -15,7 +15,9 @@ import com.scoutscouts.repository.RentalRepository;
 import com.scoutscouts.service.AuthService;
 import com.scoutscouts.service.RentalService; 
 import com.scoutscouts.web.dto.RentalDtos.RentalRequest;
-import com.scoutscouts.model.RentalStatus; 
+import com.scoutscouts.model.RentalStatus;
+import com.scoutscouts.model.UserRole;
+import com.scoutscouts.web.dto.RentalDtos.RentalSummary;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,7 +31,9 @@ import org.mockito.quality.Strictness;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.math.BigDecimal; 
+import static org.assertj.core.api.Assertions.assertThat;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -70,7 +74,7 @@ class RentalServiceTest {
         when(itemRepo.findById(itemId)).thenReturn(java.util.Optional.of(mockItem));
     }
 
-    // EPIC2 -> Prevent overlaping bookings (KAN-26)
+    // EPIC3 -> Prevent overlaping bookings (KAN-26)
 
     @Test
     void createRental_ShouldThrow_WhenUserIsNotRenter() {
@@ -181,5 +185,44 @@ class RentalServiceTest {
         rentalService.createRentalRequest(rentalEndpoint, validReq);
 
         verify(rentalRepo, times(1)).save(any(Rental.class));
+    }
+
+
+
+    // EPIC3 -> View ongoing and past rentals (KAN-25)
+
+    @Test
+    void getRentalsByOwner_ShouldReturnCorrectSummaryList() {
+
+        AppUser mockOwner = new AppUser();
+        mockOwner.setId(rentalEndpoint); 
+        mockOwner.setRole(UserRole.OWNER); 
+        
+        Rental rental1 = new Rental(); rental1.setId(1L);
+        rental1.setOwner(mockOwner); 
+        rental1.setRenter(new AppUser()); 
+        rental1.setItem(new Item());     
+        
+        Rental rental2 = new Rental(); rental2.setId(2L);
+        rental2.setOwner(mockOwner);
+        rental2.setRenter(new AppUser());
+        rental2.setItem(new Item());
+        
+        List<Rental> mockRentals = List.of(rental1, rental2);
+
+
+        when(authService.getUserOrThrow(rentalEndpoint)).thenReturn(mockOwner);
+        when(rentalRepo.findByOwner(mockOwner)).thenReturn(mockRentals);
+
+
+        List<RentalSummary> results = rentalService.getRentalsByOwner(rentalEndpoint);
+
+
+        assertThat(results).hasSize(2);
+        assertThat(results.stream().map(RentalSummary::id).toList())
+            .containsExactlyInAnyOrder(1L, 2L);
+
+
+        verify(rentalRepo, times(1)).findByOwner(mockOwner);
     }
 }
