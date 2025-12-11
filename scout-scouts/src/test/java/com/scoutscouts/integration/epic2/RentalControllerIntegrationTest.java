@@ -33,6 +33,8 @@ class RentalControllerIntegrationTest {
 
     private final String RENTAL_ENDPOINT = "/api/rentals"; 
 
+    // EPIC2 -> Prevent overlaping bookings (KAN-26)
+
     @Test
     void createRental_Returns200Ok_OnSuccess() throws Exception {
         RentalRequest request = new RentalRequest(
@@ -53,7 +55,6 @@ class RentalControllerIntegrationTest {
     void createRental_Returns409Conflict_WhenOverlapDetectedByService() throws Exception {
         RentalRequest request = new RentalRequest(1L, LocalDate.now(), LocalDate.now().plusDays(2), "notes", "card", "12/26", "123");
 
-        // Mock: Simula a falha de overlap (IllegalStateException mapeada para 409 pelo GlobalExceptionHandler)
         doThrow(new IllegalStateException("Item is already booked by another user for these dates"))
             .when(rentalService).createRentalRequest(any(Long.class), any(RentalRequest.class));
 
@@ -62,5 +63,33 @@ class RentalControllerIntegrationTest {
                 .header("X-User-Id", 1L)
                 .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isConflict()); // 409
+    }
+
+    @Test
+    void createRental_Returns400BadRequest_OnGenericIllegalState() throws Exception {
+        RentalRequest request = new RentalRequest(1L, LocalDate.now().plusDays(1), LocalDate.now().plusDays(3), "notes", "card", "12/26", "123");
+
+        doThrow(new IllegalStateException("Not authorized to rent item from user 99"))
+            .when(rentalService).createRentalRequest(any(Long.class), any(RentalRequest.class));
+
+        mockMvc.perform(post(RENTAL_ENDPOINT)
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("X-User-Id", 1L)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isBadRequest()); 
+    }
+
+    @Test
+    void createRental_Returns500InternalServerError_OnUnhandledException() throws Exception {
+        RentalRequest request = new RentalRequest(1L, LocalDate.now().plusDays(1), LocalDate.now().plusDays(3), "notes", "card", "12/26", "123");
+
+        doThrow(new RuntimeException("Database connection timed out during processing"))
+            .when(rentalService).createRentalRequest(any(Long.class), any(RentalRequest.class));
+
+        mockMvc.perform(post(RENTAL_ENDPOINT)
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("X-User-Id", 1L)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isInternalServerError()); 
     }
 }
