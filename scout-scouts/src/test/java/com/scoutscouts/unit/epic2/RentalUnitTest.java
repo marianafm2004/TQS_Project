@@ -11,18 +11,21 @@ import java.time.LocalDate;
 
 class RentalUnitTest {
 
+    private void validateDatesOrThrow(LocalDate start, LocalDate end) {
+        if (end.isBefore(start)) {
+            throw new IllegalArgumentException("End date must be after start date");
+        }
+    }
+
     // EPIC2 -> Prevent overlaping bookings (KAN-26)
 
     @Test
     void rental_ShouldPreventCreation_WhenEndDateIsBeforeStartDate() {
-        
         LocalDate invalidStart = LocalDate.of(2026, 1, 15);
         LocalDate invalidEnd = LocalDate.of(2026, 1, 14);
 
         assertThrows(IllegalArgumentException.class, () -> {
-            if (invalidEnd.isBefore(invalidStart)) {
-                throw new IllegalArgumentException("End date must be after start date");
-            }
+            validateDatesOrThrow(invalidStart, invalidEnd); 
         });
     }
 

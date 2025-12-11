@@ -31,7 +31,7 @@ class RentalControllerIntegrationTest {
 
     @MockBean private RentalService rentalService; 
 
-    private final String RENTAL_ENDPOINT = "/api/rentals"; 
+    private final String rentalEndpoint = "/api/rentals"; 
 
     // EPIC2 -> Prevent overlaping bookings (KAN-26)
 
@@ -44,7 +44,7 @@ class RentalControllerIntegrationTest {
             "notes", "card", "12/26", "123" 
         );
 
-        mockMvc.perform(post(RENTAL_ENDPOINT)
+        mockMvc.perform(post(rentalEndpoint)
                 .contentType(MediaType.APPLICATION_JSON)
                 .header("X-User-Id", 1L) 
                 .content(objectMapper.writeValueAsString(request)))
@@ -58,7 +58,7 @@ class RentalControllerIntegrationTest {
         doThrow(new IllegalStateException("Item is already booked by another user for these dates"))
             .when(rentalService).createRentalRequest(any(Long.class), any(RentalRequest.class));
 
-        mockMvc.perform(post(RENTAL_ENDPOINT)
+        mockMvc.perform(post(rentalEndpoint)
                 .contentType(MediaType.APPLICATION_JSON)
                 .header("X-User-Id", 1L)
                 .content(objectMapper.writeValueAsString(request)))
@@ -72,7 +72,7 @@ class RentalControllerIntegrationTest {
         doThrow(new IllegalStateException("Not authorized to rent item from user 99"))
             .when(rentalService).createRentalRequest(any(Long.class), any(RentalRequest.class));
 
-        mockMvc.perform(post(RENTAL_ENDPOINT)
+        mockMvc.perform(post(rentalEndpoint)
                 .contentType(MediaType.APPLICATION_JSON)
                 .header("X-User-Id", 1L)
                 .content(objectMapper.writeValueAsString(request)))
@@ -86,7 +86,7 @@ class RentalControllerIntegrationTest {
         doThrow(new RuntimeException("Database connection timed out during processing"))
             .when(rentalService).createRentalRequest(any(Long.class), any(RentalRequest.class));
 
-        mockMvc.perform(post(RENTAL_ENDPOINT)
+        mockMvc.perform(post(rentalEndpoint)
                 .contentType(MediaType.APPLICATION_JSON)
                 .header("X-User-Id", 1L)
                 .content(objectMapper.writeValueAsString(request)))
