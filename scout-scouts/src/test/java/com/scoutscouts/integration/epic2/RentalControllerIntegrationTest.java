@@ -83,7 +83,7 @@ class RentalControllerIntegrationTest {
     void createRental_Returns500InternalServerError_OnUnhandledException() throws Exception {
         RentalRequest request = new RentalRequest(1L, LocalDate.now().plusDays(1), LocalDate.now().plusDays(3), "notes", "card", "12/26", "123");
 
-        doThrow(new RuntimeException("Database connection timed out during processing"))
+        doThrow(new RuntimeException("Error inesperado de DB"))
             .when(rentalService).createRentalRequest(any(Long.class), any(RentalRequest.class));
 
         mockMvc.perform(post(rentalEndpoint)
@@ -92,4 +92,21 @@ class RentalControllerIntegrationTest {
                 .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isInternalServerError()); 
     }
+
+    @Test
+    void createRental_Returns409Conflict_OnExplicitBlockedMessage() throws Exception {
+        RentalRequest request = new RentalRequest(1L, LocalDate.now().plusDays(1), LocalDate.now().plusDays(3), "notes", "card", "12/26", "123");
+
+        doThrow(new IllegalStateException("Item is blocked or unavailable for these dates"))
+            .when(rentalService).createRentalRequest(any(Long.class), any(RentalRequest.class));
+
+        mockMvc.perform(post(rentalEndpoint)
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("X-User-Id", 1L)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isConflict()); 
+    }
+
+
+    
 }

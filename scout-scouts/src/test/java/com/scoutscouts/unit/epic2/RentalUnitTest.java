@@ -1,5 +1,6 @@
 package com.scoutscouts.unit.epic2;
 
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -44,6 +45,6 @@ class RentalUnitTest {
     @Test
     void rental_IsPending_OnCreation() {
         Rental rental = new Rental();
-        assertTrue(rental.getStatus() == RentalStatus.PENDING);
+        assertSame(RentalStatus.PENDING, rental.getStatus());
     }
 }

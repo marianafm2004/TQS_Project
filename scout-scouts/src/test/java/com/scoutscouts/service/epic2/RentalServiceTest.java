@@ -43,10 +43,10 @@ class RentalServiceTest {
 
     @InjectMocks private RentalService rentalService;
 
-    private final Long RENTER_ID = 1L;
-    private final Long ITEM_ID = 42L;
-    private final LocalDate T_START = LocalDate.of(2026, 10, 20);
-    private final LocalDate T_END = LocalDate.of(2026, 10, 25); 
+    private final Long rentalEndpoint = 1L;
+    private final Long itemId = 42L;
+    private final LocalDate tStart = LocalDate.of(2026, 10, 20);
+    private final LocalDate tEnd = LocalDate.of(2026, 10, 25); 
     private RentalRequest validReq;
     private Item mockItem;
     private AppUser mockRenter;
@@ -54,20 +54,20 @@ class RentalServiceTest {
     @BeforeEach
     void setUp() {
         mockRenter = new AppUser(); 
-        mockRenter.setId(RENTER_ID);
+        mockRenter.setId(rentalEndpoint);
         mockRenter.setRole(com.scoutscouts.model.UserRole.RENTER);
 
         AppUser mockOwner = new AppUser(); mockOwner.setId(99L);
         
         mockItem = new Item();
-        mockItem.setId(ITEM_ID);
+        mockItem.setId(itemId);
         mockItem.setOwner(mockOwner);
         mockItem.setPricePerDay(BigDecimal.valueOf(10));
 
-        validReq = new RentalRequest(ITEM_ID, T_START, T_END, "notes", "card", "12/26", "123");
+        validReq = new RentalRequest(itemId, tStart, tEnd, "notes", "card", "12/26", "123");
 
-        when(authService.getUserOrThrow(RENTER_ID)).thenReturn(mockRenter);
-        when(itemRepo.findById(ITEM_ID)).thenReturn(java.util.Optional.of(mockItem));
+        when(authService.getUserOrThrow(rentalEndpoint)).thenReturn(mockRenter);
+        when(itemRepo.findById(itemId)).thenReturn(java.util.Optional.of(mockItem));
     }
 
     // EPIC2 -> Prevent overlaping bookings (KAN-26)
@@ -76,7 +76,7 @@ class RentalServiceTest {
     void createRental_ShouldThrow_WhenUserIsNotRenter() {
         mockRenter.setRole(com.scoutscouts.model.UserRole.OWNER);
 
-        assertThatThrownBy(() -> rentalService.createRentalRequest(RENTER_ID, validReq))
+        assertThatThrownBy(() -> rentalService.createRentalRequest(rentalEndpoint, validReq))
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("Only users with RENTER role can create rental requests");
 
@@ -85,9 +85,9 @@ class RentalServiceTest {
 
     @Test
     void createRental_ShouldThrow_WhenRentingOwnItem() {
-        mockItem.getOwner().setId(RENTER_ID); 
+        mockItem.getOwner().setId(rentalEndpoint); 
 
-        assertThatThrownBy(() -> rentalService.createRentalRequest(RENTER_ID, validReq))
+        assertThatThrownBy(() -> rentalService.createRentalRequest(rentalEndpoint, validReq))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("You cannot rent your own item");
 
@@ -99,10 +99,10 @@ class RentalServiceTest {
         LocalDate pastDate = LocalDate.now().minusDays(1);
         
         RentalRequest pastReq = new RentalRequest(
-            ITEM_ID, pastDate, pastDate.plusDays(5), validReq.notes(), validReq.cardNumber(), validReq.cardExpiry(), validReq.cardCvc()
+            itemId, pastDate, pastDate.plusDays(5), validReq.notes(), validReq.cardNumber(), validReq.cardExpiry(), validReq.cardCvc()
         );
 
-        assertThatThrownBy(() -> rentalService.createRentalRequest(RENTER_ID, pastReq))
+        assertThatThrownBy(() -> rentalService.createRentalRequest(rentalEndpoint, pastReq))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("Start date cannot be in the past");
 
@@ -118,7 +118,7 @@ class RentalServiceTest {
         when(availabilityRepo.findAvailablePeriods(any(), any(), any()))
             .thenReturn(Collections.emptyList());
         
-        assertThatThrownBy(() -> rentalService.createRentalRequest(RENTER_ID, validReq))
+        assertThatThrownBy(() -> rentalService.createRentalRequest(rentalEndpoint, validReq))
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("Item is not marked as available by the owner on:");
             
@@ -129,8 +129,8 @@ class RentalServiceTest {
     @Test
     void createRental_ShouldThrow_WhenOverlapIsConfirmed() {
         ItemAvailability validAvailablePeriod = new ItemAvailability();
-        validAvailablePeriod.setStartDate(T_START.minusDays(1)); 
-        validAvailablePeriod.setEndDate(T_END.plusDays(1));      
+        validAvailablePeriod.setStartDate(tStart.minusDays(1)); 
+        validAvailablePeriod.setEndDate(tEnd.plusDays(1));      
         
         when(availabilityRepo.findConflictingPeriods(any(), any(), any()))
             .thenReturn(Collections.emptyList());
@@ -145,7 +145,7 @@ class RentalServiceTest {
             any(Item.class), any(LocalDate.class), any(LocalDate.class)))
             .thenReturn(List.of(mockOverlapRental)); 
 
-        assertThatThrownBy(() -> rentalService.createRentalRequest(RENTER_ID, validReq))
+        assertThatThrownBy(() -> rentalService.createRentalRequest(rentalEndpoint, validReq))
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("Item is already booked by another user for these dates");
 
@@ -157,8 +157,8 @@ class RentalServiceTest {
     void createRental_Successful_WhenNoOverlapIsFound() {
 
         ItemAvailability validAvailablePeriod = new ItemAvailability();
-        validAvailablePeriod.setStartDate(T_START.minusDays(1)); 
-        validAvailablePeriod.setEndDate(T_END.plusDays(1));
+        validAvailablePeriod.setStartDate(tStart.minusDays(1)); 
+        validAvailablePeriod.setEndDate(tEnd.plusDays(1));
         
         when(availabilityRepo.findConflictingPeriods(any(), any(), any()))
             .thenReturn(Collections.emptyList());
@@ -178,7 +178,7 @@ class RentalServiceTest {
             return rentalToSave;
         });
 
-        rentalService.createRentalRequest(RENTER_ID, validReq);
+        rentalService.createRentalRequest(rentalEndpoint, validReq);
 
         verify(rentalRepo, times(1)).save(any(Rental.class));
     }
