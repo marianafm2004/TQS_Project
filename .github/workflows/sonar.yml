@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 0  # Needed for proper analysis
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -35,12 +35,14 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.m2
-          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+          key: ${{ runner.os }}-m2-${{ hashFiles('backend/scout-scouts/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2
 
       - name: Build and analyze
+        working-directory: ./backend/scout-scouts
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
              -Dsonar.projectKey=scout-scouts_backend \
-             -f backend/scout-scouts/pom.xml
+             -Dsonar.projectBaseDir=backend/scout-scouts \
+             -f pom.xml
