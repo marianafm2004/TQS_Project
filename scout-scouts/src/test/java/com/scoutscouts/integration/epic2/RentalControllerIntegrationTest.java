@@ -138,4 +138,26 @@ class RentalControllerIntegrationTest {
             .andExpect(jsonPath("$[0].itemName", is("Item A")))
             .andExpect(jsonPath("$[0].status", is("ACTIVE")));
     }
+
+
+    // EPIC3 -> Track rentals requests status (KAN-25)
+
+    @Test
+    void getRentalsByRenter_ShouldReturn200AndListOfRentals() throws Exception {
+        Long renterId = 1L;
+        
+
+        when(rentalService.getRentalsByRenter(eq(renterId))).thenReturn(
+            List.of(
+                new RentalSummary(1L, 100L, "Item B", null, 99L, "Owner Name", LocalDate.now(), LocalDate.now(), BigDecimal.ONE, BigDecimal.TEN, RentalStatus.PENDING, null, null)
+            )
+        );
+
+        mockMvc.perform(get(rentalEndpoint + "/renter")
+                .header("X-User-Id", renterId))
+            .andExpect(status().isOk()) // 200 OK
+            .andExpect(jsonPath("$", hasSize(1)))
+            .andExpect(jsonPath("$[0].itemName", is("Item B")))
+            .andExpect(jsonPath("$[0].status", is("PENDING"))); 
+    }
 }

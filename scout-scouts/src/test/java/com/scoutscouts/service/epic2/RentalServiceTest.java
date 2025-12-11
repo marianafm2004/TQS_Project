@@ -225,4 +225,43 @@ class RentalServiceTest {
 
         verify(rentalRepo, times(1)).findByOwner(mockOwner);
     }
+
+
+    // EPIC3 -> Track rentals requests status (KAN-25)
+
+    @Test
+    void getRentalsByRenter_ShouldReturnCorrectSummaryList() {
+     
+        Long renterId = 1L; 
+        AppUser mockRenter = new AppUser();
+        mockRenter.setId(renterId); 
+        mockRenter.setRole(com.scoutscouts.model.UserRole.RENTER);
+        
+        Rental rental1 = new Rental(); rental1.setId(1L); 
+        rental1.setRenter(mockRenter); 
+        rental1.setOwner(new AppUser()); 
+        rental1.setItem(new Item());     
+        
+        Rental rental2 = new Rental(); rental2.setId(2L);
+        rental2.setRenter(mockRenter);
+        rental2.setOwner(new AppUser());
+        rental2.setItem(new Item());
+        
+        List<Rental> mockRentals = List.of(rental1, rental2);
+
+
+        when(authService.getUserOrThrow(renterId)).thenReturn(mockRenter);
+        when(rentalRepo.findByRenter(mockRenter)).thenReturn(mockRentals);
+
+
+        List<RentalSummary> results = rentalService.getRentalsByRenter(renterId);
+
+
+        assertThat(results).hasSize(2);
+        assertThat(results.stream().map(RentalSummary::id).collect(Collectors.toList()))
+            .containsExactlyInAnyOrder(1L, 2L);
+
+
+        verify(rentalRepo, times(1)).findByRenter(mockRenter);
+    }
 }
