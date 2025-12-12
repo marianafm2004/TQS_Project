@@ -27,4 +27,43 @@ class AdminDtoUnitTest {
         assertEquals("ADMIN", summary.role());
         assertTrue(summary.active());
     }
+
+    @Test
+    void testItemRentalsHistory_Creation() {
+        com.scoutscouts.web.dto.AdminDtos.ItemRentalsHistory history = 
+            new com.scoutscouts.web.dto.AdminDtos.ItemRentalsHistory(
+                55L, 
+                "Canoa", 
+                "João Owner", 
+                "joao@test.com", 
+                BigDecimal.valueOf(4.5), 
+                java.util.Collections.emptyList()
+            );
+
+        assertEquals(55L, history.itemId());
+        assertEquals("Canoa", history.itemName());
+        assertEquals("João Owner", history.ownerName());
+        assertEquals("joao@test.com", history.ownerEmail());
+    }
+
+    @Test
+    void testAdminStats_Creation() {
+        com.scoutscouts.web.dto.AdminDtos.AdminStats stats = 
+            new com.scoutscouts.web.dto.AdminDtos.AdminStats(
+                10, 2, 5, 20, 5, 1, 0, 
+                BigDecimal.valueOf(4.0), 
+                BigDecimal.valueOf(100.0)
+            );
+
+        assertEquals(10, stats.totalUsers());
+        assertEquals(BigDecimal.valueOf(100.0), stats.totalRevenueSimulated());
+    }
+
+    @Test
+    void testUserDeactivationRequest_Creation() {
+        com.scoutscouts.web.dto.AdminDtos.UserDeactivationRequest req = 
+            new com.scoutscouts.web.dto.AdminDtos.UserDeactivationRequest(true);
+
+        assertTrue(req.setActive());
+    }
 }

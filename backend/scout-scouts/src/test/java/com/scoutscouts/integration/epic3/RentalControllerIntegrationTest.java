@@ -152,6 +152,44 @@ class RentalControllerIntegrationTest {
             .andExpect(jsonPath("$[0].status", is("ACTIVE")));
     }
 
+    @Test
+    void owner_CanCompleteRental() throws Exception {
+        Long rentalId = 1L;
+        Long ownerId = 10L;
+
+        when(rentalService.completeRental(ownerId, rentalId)).thenReturn(
+            new com.scoutscouts.web.dto.RentalDtos.RentalDetails(
+                rentalId, 100L, "Item", "Desc", "img", ownerId, "Owner", "mail", "mail", 20L, "Renter",
+                LocalDate.now(), LocalDate.now(), BigDecimal.TEN, BigDecimal.TEN, 
+                RentalStatus.COMPLETED, null, null, null, null, null, null, true, null, null, null, null, 1, true, false
+            )
+        );
+
+        mockMvc.perform(post(rentalEndpoint + "/{id}/complete", rentalId)
+                .header("X-User-Id", ownerId))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status", is("COMPLETED")));
+    }
+
+    @Test
+    void user_CanGetRentalDetails() throws Exception {
+        Long rentalId = 1L;
+        Long userId = 20L;
+
+        when(rentalService.getRentalDetails(userId, rentalId)).thenReturn(
+            new com.scoutscouts.web.dto.RentalDtos.RentalDetails(
+                rentalId, 100L, "Item", "Desc", "img", 10L, "Owner", "mail", "mail", userId, "Renter",
+                LocalDate.now(), LocalDate.now(), BigDecimal.TEN, BigDecimal.TEN, 
+                RentalStatus.CONFIRMED, null, null, null, null, null, null, false, null, null, null, null, 1, false, true
+            )
+        );
+
+        mockMvc.perform(get(rentalEndpoint + "/{id}", rentalId)
+                .header("X-User-Id", userId))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id", is(1)));
+    }
+
 
     // EPIC3 -> Track rentals requests status (KAN-25)
 
@@ -242,6 +280,52 @@ class RentalControllerIntegrationTest {
             .andExpect(jsonPath("$.pickupInstructions", is("Here")));
     }
 
+    @Test
+    void renter_CanPickupItem() throws Exception {
+        Long rentalId = 1L;
+        Long renterId = 20L;
+        com.scoutscouts.web.dto.RentalDtos.RentalPickupRequest req = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalPickupRequest(true, "Ok");
+
+        when(rentalService.processPickup(any(), any(), any())).thenReturn(
+            new com.scoutscouts.web.dto.RentalDtos.RentalDetails(
+                rentalId, 100L, "Item", "Desc", "img", 10L, "Owner", "mail", "mail", renterId, "Renter",
+                LocalDate.now(), LocalDate.now(), BigDecimal.TEN, BigDecimal.TEN, 
+                RentalStatus.ACTIVE, null, null, null, null, null, null, true, null, java.time.Instant.now(), null, null, 1, false, false
+            )
+        );
+
+        mockMvc.perform(post(rentalEndpoint + "/{id}/pickup", rentalId)
+                .header("X-User-Id", renterId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(req)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status", is("ACTIVE")));
+    }
+
+    @Test
+    void renter_CanReturnItem() throws Exception {
+        Long rentalId = 1L;
+        Long renterId = 20L;
+        com.scoutscouts.web.dto.RentalDtos.RentalReturnRequest req = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalReturnRequest("Returned", List.of("proof.jpg"));
+
+        when(rentalService.processReturn(any(), any(), any())).thenReturn(
+            new com.scoutscouts.web.dto.RentalDtos.RentalDetails(
+                rentalId, 100L, "Item", "Desc", "img", 10L, "Owner", "mail", "mail", renterId, "Renter",
+                LocalDate.now(), LocalDate.now(), BigDecimal.TEN, BigDecimal.TEN, 
+                RentalStatus.RETURNED, null, null, null, null, null, "Returned", true, null, null, java.time.Instant.now(), null, 1, false, false
+            )
+        );
+
+        mockMvc.perform(post(rentalEndpoint + "/{id}/return", rentalId)
+                .header("X-User-Id", renterId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(req)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status", is("RETURNED")));
+    }
+
 
 
     // EPIC3 -> Request equipment rental (KAN-22)
@@ -262,5 +346,29 @@ class RentalControllerIntegrationTest {
                 .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isConflict()) 
             .andExpect(jsonPath("$.error", containsString("Payment declined")));
+    }
+
+
+
+
+
+    @Test
+    void owner_CanViewActiveRentalsForItem() throws Exception {
+        Long itemId = 100L;
+        Long ownerId = 10L;
+
+        when(rentalService.getActiveRentalsByItem(itemId)).thenReturn(
+            List.of(new RentalSummary(
+                1L, itemId, "Item", "img", ownerId, "Owner", 20L, "Renter", 
+                LocalDate.now(), LocalDate.now(), BigDecimal.TEN, BigDecimal.TEN, 
+                RentalStatus.ACTIVE, null, null
+            ))
+        );
+
+        mockMvc.perform(get(rentalEndpoint + "/item/{itemId}/active", itemId)
+                .header("X-User-Id", ownerId))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(1)))
+            .andExpect(jsonPath("$[0].status", is("ACTIVE")));
     }
 }

@@ -1,9 +1,11 @@
 package com.scoutscouts.unit.epic3;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.scoutscouts.model.Rental; 
 import com.scoutscouts.model.RentalStatus;
@@ -59,5 +61,42 @@ class RentalUnitTest {
         assertNotNull(RentalStatus.valueOf("CANCELLED"));
         assertNotNull(RentalStatus.valueOf("READY_FOR_PICKUP"));
         assertNotNull(RentalStatus.valueOf("ACTIVE"));
+    }
+
+    @Test
+    void rental_ShouldStoreCustodyAndReturnDetails() {
+        Rental rental = new Rental();
+        java.time.Instant now = java.time.Instant.now();
+
+        rental.setRenterReturnProofImages(java.util.List.of("proof.jpg"));
+        rental.setReturnNotes("Tudo impecável");
+        rental.setRenterConfirmedCondition(true);
+        
+        rental.setPickedUpAt(now);
+        rental.setReturnedAt(now);
+
+        assertEquals("Tudo impecável", rental.getReturnNotes());
+        assertTrue(rental.isRenterConfirmedCondition());
+        assertEquals(now, rental.getPickedUpAt());
+        assertEquals(now, rental.getReturnedAt());
+        assertFalse(rental.getRenterReturnProofImages().isEmpty());
+    }
+
+
+    // EPIC3 -> Request equipment rental (KAN-22)
+
+    @Test
+    void rental_LifecycleMethods_ShouldUpdateTimestamps() {
+        Rental rental = new Rental();
+        java.time.Instant past = java.time.Instant.now().minusSeconds(60);
+        
+        rental.setCreatedAt(past);
+        rental.setUpdatedAt(past);
+        
+        assertEquals(past, rental.getUpdatedAt());
+
+        rental.touch();
+        
+        assertTrue(rental.getUpdatedAt().isAfter(past), "Touch should update the timestamp to now");
     }
 }

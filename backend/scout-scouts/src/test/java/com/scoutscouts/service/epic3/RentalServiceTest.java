@@ -6,6 +6,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyList;
 
 import com.scoutscouts.model.AppUser;
 import com.scoutscouts.model.Item;
@@ -13,11 +15,13 @@ import com.scoutscouts.model.ItemAvailability;
 import com.scoutscouts.model.Rental;
 import com.scoutscouts.repository.RentalRepository;
 import com.scoutscouts.service.AuthService;
-import com.scoutscouts.service.RentalService; 
+import com.scoutscouts.service.RentalService;
+import com.scoutscouts.web.dto.RentalDtos.RentalDetails;
 import com.scoutscouts.web.dto.RentalDtos.RentalRequest;
 import com.scoutscouts.model.RentalStatus;
 import com.scoutscouts.model.UserRole;
 import com.scoutscouts.web.dto.RentalDtos.RentalSummary;
+
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -209,6 +213,45 @@ class RentalServiceTest {
         verify(rentalRepo, times(1)).findByOwner(mockOwner);
     }
 
+    @Test
+    void processReturn_ShouldSucceed_WithPhotos() {
+        Long rentalId = 300L;
+        Rental rental = new Rental();
+        rental.setRenter(mockRenter);
+        rental.setStatus(RentalStatus.ACTIVE);
+        
+        rental.setStartDate(LocalDate.now());
+        rental.setEndDate(LocalDate.now().plusDays(1));
+        rental.setItem(new Item());
+        rental.setOwner(new AppUser());
+        
+        when(rentalRepo.findById(rentalId)).thenReturn(java.util.Optional.of(rental));
+
+        com.scoutscouts.web.dto.RentalDtos.RentalReturnRequest req = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalReturnRequest("Returned", List.of("proof.jpg"));
+
+        rentalService.processReturn(rentalEndpoint, rentalId, req);
+
+        assertThat(rental.getStatus()).isEqualTo(RentalStatus.RETURNED);
+        verify(rentalRepo).save(rental);
+    }
+
+    @Test
+    void processReturn_ShouldThrow_WithoutPhotos() {
+        Long rentalId = 300L;
+        Rental rental = new Rental();
+        rental.setRenter(mockRenter);
+        rental.setStatus(RentalStatus.ACTIVE);
+        
+        when(rentalRepo.findById(rentalId)).thenReturn(java.util.Optional.of(rental));
+
+        com.scoutscouts.web.dto.RentalDtos.RentalReturnRequest req = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalReturnRequest("Returned", null); // Sem fotos
+
+        assertThatThrownBy(() -> rentalService.processReturn(rentalEndpoint, rentalId, req))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
 
     // EPIC3 -> Track rentals requests status (KAN-25)
 
@@ -343,6 +386,107 @@ class RentalServiceTest {
         verify(rentalRepo).save(rental);
     }
 
+    @Test
+    void processRentalDecision_ShouldThrow_WhenUserIsNotOwner() {
+        Long rentalId = 100L;
+        Rental rental = new Rental();
+        rental.setOwner(new AppUser()); rental.getOwner().setId(999L); 
+        when(rentalRepo.findById(rentalId)).thenReturn(java.util.Optional.of(rental));
+
+        com.scoutscouts.web.dto.RentalDtos.RentalDecision decision = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalDecision(true, "Ok", null);
+
+        assertThatThrownBy(() -> rentalService.processRentalDecision(rentalEndpoint, rentalId, decision))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("Only the owner can manage this request");
+    }
+
+    @Test
+    void processRentalDecision_ShouldCancel_WhenRejectingConfirmed() {
+        Long rentalId = 100L;
+        Rental rental = new Rental();
+        rental.setId(rentalId);
+        rental.setOwner(new AppUser()); rental.getOwner().setId(rentalEndpoint);
+        rental.setStatus(RentalStatus.CONFIRMED);
+        
+        rental.setStartDate(LocalDate.now());
+        rental.setEndDate(LocalDate.now().plusDays(1));
+        rental.setItem(new Item()); 
+        rental.setRenter(new AppUser()); 
+        
+        when(rentalRepo.findById(rentalId)).thenReturn(java.util.Optional.of(rental));
+
+        com.scoutscouts.web.dto.RentalDtos.RentalDecision decision = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalDecision(false, "Sorry, double booked", null);
+
+        rentalService.processRentalDecision(rentalEndpoint, rentalId, decision);
+
+        assertThat(rental.getStatus()).isEqualTo(RentalStatus.CANCELLED);
+        verify(rentalRepo).save(rental);
+    }
+
+    @Test
+    void processPickup_ShouldSucceed_WhenConfirmingCondition() {
+        Long rentalId = 200L;
+        Rental rental = new Rental();
+        rental.setRenter(mockRenter);
+        rental.setStatus(RentalStatus.READY_FOR_PICKUP);
+        
+        rental.setStartDate(LocalDate.now());
+        rental.setEndDate(LocalDate.now().plusDays(1));
+        rental.setItem(new Item());
+        rental.setOwner(new AppUser());
+        
+        when(rentalRepo.findById(rentalId)).thenReturn(java.util.Optional.of(rental));
+
+        com.scoutscouts.web.dto.RentalDtos.RentalPickupRequest req = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalPickupRequest(true, "All good");
+
+        rentalService.processPickup(rentalEndpoint, rentalId, req);
+
+        assertThat(rental.getStatus()).isEqualTo(RentalStatus.ACTIVE);
+        assertThat(rental.isRenterConfirmedCondition()).isTrue();
+        verify(rentalRepo).save(rental);
+    }
+
+    @Test
+    void processPickup_ShouldDispute_WhenRejectingCondition() {
+        Long rentalId = 200L;
+        Rental rental = new Rental();
+        rental.setRenter(mockRenter);
+        rental.setStatus(RentalStatus.READY_FOR_PICKUP);
+        
+        rental.setStartDate(LocalDate.now());
+        rental.setEndDate(LocalDate.now().plusDays(1));
+        rental.setItem(new Item());
+        rental.setOwner(new AppUser());
+        
+        when(rentalRepo.findById(rentalId)).thenReturn(java.util.Optional.of(rental));
+
+        com.scoutscouts.web.dto.RentalDtos.RentalPickupRequest req = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalPickupRequest(false, "Item broken");
+
+        rentalService.processPickup(rentalEndpoint, rentalId, req);
+
+        assertThat(rental.getStatus()).isEqualTo(RentalStatus.DISPUTED);
+        assertThat(rental.isRenterConfirmedCondition()).isFalse();
+    }
+
+    @Test
+    void processPickup_ShouldThrow_WhenStateInvalid() {
+        Long rentalId = 200L;
+        Rental rental = new Rental();
+        rental.setRenter(mockRenter);
+        rental.setStatus(RentalStatus.PENDING); 
+        
+        when(rentalRepo.findById(rentalId)).thenReturn(java.util.Optional.of(rental));
+        com.scoutscouts.web.dto.RentalDtos.RentalPickupRequest req = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalPickupRequest(true, "");
+
+        assertThatThrownBy(() -> rentalService.processPickup(rentalEndpoint, rentalId, req))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("Item is not ready for pickup yet");
+    }
 
 
     // EPIC3 -> Request equipment rental (KAN-22)
@@ -376,4 +520,84 @@ class RentalServiceTest {
         verify(rentalRepo, never()).save(any());
     }
 
+    @Test
+    void createRental_ShouldSetMinimumOneDay_WhenDatesAreSame() {
+        RentalRequest sameDayReq = new RentalRequest(
+            itemId, tStart, tStart, "Same day", "card", "12/26", "123"
+        );
+        
+        when(itemRepo.findById(itemId)).thenReturn(java.util.Optional.of(mockItem));
+        when(paymentService.processPayment(any(), any(), any(), any())).thenReturn(true);
+        when(rentalRepo.save(any(Rental.class))).thenAnswer(i -> i.getArgument(0));
+
+        RentalDetails details = rentalService.createRentalRequest(rentalEndpoint, sameDayReq);
+
+        assertThat(details.totalPrice()).isEqualByComparingTo("10.00");
+    }
+
+
+
+
+    // EPIC1 -> Renter/Owner Dashboard (KAN-13)
+
+    @Test
+    void getActiveRentalsByOwner_ShouldCallRepositoryWithCorrectStatuses() {
+
+        Long ownerId = 99L; 
+        AppUser owner = new AppUser(); owner.setId(ownerId);
+        
+        when(authService.getUserOrThrow(ownerId)).thenReturn(owner);
+        
+        Rental rental = new Rental(); 
+        rental.setId(1L); 
+        rental.setStartDate(LocalDate.now());
+        rental.setOwner(owner);
+        rental.setRenter(new AppUser());
+        rental.setItem(new Item());
+        
+        when(rentalRepo.findByOwnerAndStatusIn(any(), anyList()))
+            .thenReturn(List.of(rental));
+
+        List<RentalSummary> results = rentalService.getActiveRentalsByOwner(ownerId);
+
+        assertThat(results).hasSize(1);
+        verify(rentalRepo).findByOwnerAndStatusIn(eq(owner), anyList());
+    }
+
+    @Test
+    void getActiveRentalsByItem_ShouldCallRepositoryWithCorrectStatuses() {
+
+        Long targetItemId = 42L;
+        Item item = new Item(); item.setId(targetItemId);
+        
+        when(itemRepo.findById(targetItemId)).thenReturn(java.util.Optional.of(item));
+        
+        Rental rental = new Rental(); 
+        rental.setId(2L); 
+        rental.setStartDate(LocalDate.now());
+        rental.setOwner(new AppUser());
+        rental.setRenter(new AppUser());
+        rental.setItem(item);
+        
+        when(rentalRepo.findByItemAndStatusIn(any(), any()))
+            .thenReturn(List.of(rental));
+
+        List<RentalSummary> results = rentalService.getActiveRentalsByItem(targetItemId);
+
+        assertThat(results).hasSize(1);
+        verify(rentalRepo).findByItemAndStatusIn(eq(item), anyList());
+    }
+    
+    @Test
+    void getAllRentalsByItem_ShouldReturnAllHistory() {
+
+        Item item = new Item(); item.setId(itemId);
+        
+        when(itemRepo.findById(itemId)).thenReturn(java.util.Optional.of(item));
+        when(rentalRepo.findByItemOrderByCreatedAtDesc(item)).thenReturn(java.util.Collections.emptyList());
+
+        rentalService.getAllRentalsByItem(itemId);
+
+        verify(rentalRepo).findByItemOrderByCreatedAtDesc(item);
+    }
 }
