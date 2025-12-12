@@ -1,4 +1,4 @@
-package com.scoutscouts.integration.epic1;
+package com.scoutscouts.integration;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.scoutscouts.model.AppUser;
@@ -33,7 +33,6 @@ import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -131,7 +130,7 @@ class AdminControllerIntegrationTest {
     void admin_canDeactivateUser() throws Exception {
         AdminUserSummary deactivatedUser = new AdminUserSummary(2L, "Owner One", "owner1@test.com", "OWNER", false, Instant.now(), BigDecimal.ZERO);
         
-        when(userService.setUserActiveStatus(eq(1L), eq(2L), eq(false)))
+        when(userService.setUserActiveStatus(1L, 2L, false))
             .thenReturn(deactivatedUser);
 
         UserDeactivationRequest req = new UserDeactivationRequest(false);
@@ -148,7 +147,7 @@ class AdminControllerIntegrationTest {
     void admin_cannotReactivateDeactivatedUser() throws Exception {
         AdminUserSummary reactivatedUser = new AdminUserSummary(2L, "Owner One", "owner1@test.com", "OWNER", true, Instant.now(), BigDecimal.ZERO);
 
-        when(userService.setUserActiveStatus(eq(1L), eq(2L), eq(true)))
+        when(userService.setUserActiveStatus(1L, 2L, true))
             .thenReturn(reactivatedUser);
 
         UserDeactivationRequest req = new UserDeactivationRequest(true);

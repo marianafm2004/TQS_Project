@@ -1,4 +1,4 @@
-package com.scoutscouts.service.epic1;
+package com.scoutscouts.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -21,8 +21,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.scoutscouts.model.AppUser;
 import com.scoutscouts.repository.AppUserRepository;
-import com.scoutscouts.service.AuthService;
-import com.scoutscouts.service.UserService;
 import com.scoutscouts.web.dto.UserDtos.ChangePasswordRequest;
 import com.scoutscouts.web.dto.UserDtos.UpdateProfileRequest;
 import com.scoutscouts.web.dto.UserDtos.UserProfileResponse;

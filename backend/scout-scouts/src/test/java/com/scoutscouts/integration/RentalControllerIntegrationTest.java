@@ -1,4 +1,4 @@
-package com.scoutscouts.integration.epic3;
+package com.scoutscouts.integration;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.scoutscouts.model.RentalStatus;

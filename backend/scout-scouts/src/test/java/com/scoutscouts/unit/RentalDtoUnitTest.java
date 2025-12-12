@@ -1,4 +1,4 @@
-package com.scoutscouts.unit.epic3;
+package com.scoutscouts.unit;
 
 import org.junit.jupiter.api.Test;
 

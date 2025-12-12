@@ -1,11 +1,10 @@
-package com.scoutscouts.service.epic1;
+package com.scoutscouts.service;
 
 import com.scoutscouts.model.AdminCode;
 import com.scoutscouts.model.AppUser;
 import com.scoutscouts.model.UserRole;
 import com.scoutscouts.repository.AdminCodeRepository;
 import com.scoutscouts.repository.AppUserRepository;
-import com.scoutscouts.service.AuthService;
 import com.scoutscouts.web.dto.AuthDtos.AuthResponse;
 import com.scoutscouts.web.dto.AuthDtos.AuthUser;
 import com.scoutscouts.web.dto.AuthDtos.LoginRequest;
