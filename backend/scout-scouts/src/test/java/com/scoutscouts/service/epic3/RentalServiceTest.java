@@ -7,7 +7,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyList;
 
 import com.scoutscouts.model.AppUser;
@@ -568,10 +567,10 @@ class RentalServiceTest {
     @Test
     void getActiveRentalsByItem_ShouldCallRepositoryWithCorrectStatuses() {
 
-        Long itemId = 42L;
-        Item item = new Item(); item.setId(itemId);
+        Long targetItemId = 42L;
+        Item item = new Item(); item.setId(targetItemId);
         
-        when(itemRepo.findById(itemId)).thenReturn(java.util.Optional.of(item));
+        when(itemRepo.findById(targetItemId)).thenReturn(java.util.Optional.of(item));
         
         Rental rental = new Rental(); 
         rental.setId(2L); 
@@ -583,7 +582,7 @@ class RentalServiceTest {
         when(rentalRepo.findByItemAndStatusIn(any(), any()))
             .thenReturn(List.of(rental));
 
-        List<RentalSummary> results = rentalService.getActiveRentalsByItem(itemId);
+        List<RentalSummary> results = rentalService.getActiveRentalsByItem(targetItemId);
 
         assertThat(results).hasSize(1);
         verify(rentalRepo).findByItemAndStatusIn(eq(item), anyList());
