@@ -241,4 +241,26 @@ class RentalControllerIntegrationTest {
             .andExpect(jsonPath("$.status", is("READY_FOR_PICKUP")))
             .andExpect(jsonPath("$.pickupInstructions", is("Here")));
     }
+
+
+
+    // EPIC3 -> Request equipment rental (KAN-22)
+
+    @Test
+    void createRental_ShouldFail_WhenPaymentDeclined() throws Exception {
+        RentalRequest request = new RentalRequest(
+            1L, LocalDate.now().plusDays(1), LocalDate.now().plusDays(3), 
+            "notes", "bad-card", "12/26", "123"
+        );
+
+        doThrow(new IllegalArgumentException("Payment declined"))
+            .when(rentalService).createRentalRequest(any(Long.class), any(RentalRequest.class));
+
+        mockMvc.perform(post(rentalEndpoint)
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("X-User-Id", 1L)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isConflict()) 
+            .andExpect(jsonPath("$.error", containsString("Payment declined")));
+    }
 }
