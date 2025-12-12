@@ -345,4 +345,35 @@ class RentalServiceTest {
 
 
 
+    // EPIC3 -> Request equipment rental (KAN-22)
+
+    @Test
+    void createRental_ShouldThrow_WhenEndDateIsBeforeStartDate() {
+        RentalRequest invalidReq = new RentalRequest(
+            itemId, tEnd, tStart, "notes", "card", "12/26", "123" // Datas trocadas
+        );
+
+        assertThatThrownBy(() -> rentalService.createRentalRequest(rentalEndpoint, invalidReq))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("End date must be after start date");
+
+        verify(rentalRepo, never()).save(any());
+    }
+
+    @Test
+    void createRental_ShouldThrow_WhenPaymentFails() {
+        when(availabilityRepo.findConflictingPeriods(any(), any(), any())).thenReturn(Collections.emptyList());
+        when(rentalRepo.findByItemAndStartDateLessThanEqualAndEndDateGreaterThanEqual(any(), any(), any()))
+            .thenReturn(Collections.emptyList());
+            
+        when(paymentService.processPayment(any(), any(), any(), any()))
+            .thenThrow(new IllegalArgumentException("Insufficient funds"));
+
+        assertThatThrownBy(() -> rentalService.createRentalRequest(rentalEndpoint, validReq))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("Insufficient funds");
+
+        verify(rentalRepo, never()).save(any());
+    }
+
 }
