@@ -3,8 +3,6 @@ package com.scoutscouts.service;
 import com.scoutscouts.model.AppUser;
 import com.scoutscouts.model.UserRole;
 import com.scoutscouts.repository.AppUserRepository;
-import com.scoutscouts.service.AuthService;
-import com.scoutscouts.service.UserService;
 import com.scoutscouts.web.dto.AdminDtos.AdminUserSummary;
 
 import org.junit.jupiter.api.BeforeEach;
