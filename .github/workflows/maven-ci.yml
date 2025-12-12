@@ -53,8 +53,8 @@ jobs:
         run: |
           echo "A reiniciar o serviço..."
           # Down e Up garantem que a imagem é recriada com o novo JAR
-          docker compose down
-          docker compose up -d --build
+          docker-compose down
+          docker-compose up -d --build
           
           echo "Limpeza..."
           docker system prune -f
