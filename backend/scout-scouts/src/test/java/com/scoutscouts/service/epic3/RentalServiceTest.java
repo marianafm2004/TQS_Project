@@ -1,4 +1,4 @@
-package com.scoutscouts.service.epic2;
+package com.scoutscouts.service.epic3;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -246,4 +246,103 @@ class RentalServiceTest {
 
         verify(rentalRepo, times(1)).findByRenter(mockRenter);
     }
+
+
+
+    // EPIC3 -> Drop-off Logic (KAN-23)
+
+    @Test
+    void processRentalDecision_ShouldApprove_WhenOwnerConfirms() {
+    
+        Long rentalId = 100L;
+        Long ownerId = 99L;
+        
+        AppUser owner = new AppUser(); owner.setId(ownerId);
+        AppUser renter = new AppUser(); renter.setId(50L); 
+        renter.setFullName("Renter Teste");
+
+        Item item = new Item(); item.setOwner(owner); item.setPricePerDay(BigDecimal.TEN);
+        
+        Rental rental = new Rental();
+        rental.setId(rentalId);
+        rental.setOwner(owner);
+        rental.setRenter(renter); 
+        rental.setItem(item);
+        rental.setStatus(RentalStatus.PENDING);
+        rental.setStartDate(LocalDate.now().plusDays(1));
+        rental.setEndDate(LocalDate.now().plusDays(3));
+
+        when(rentalRepo.findById(rentalId)).thenReturn(java.util.Optional.of(rental));
+
+        com.scoutscouts.web.dto.RentalDtos.RentalDecision decision = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalDecision(true, "Approved!", null);
+
+        rentalService.processRentalDecision(ownerId, rentalId, decision);
+
+        assertThat(rental.getStatus()).isEqualTo(RentalStatus.CONFIRMED);
+        verify(rentalRepo).save(rental);
+    }
+
+    @Test
+    void processRentalDecision_ShouldReject_WhenOwnerDeclines() {
+
+        Long rentalId = 101L;
+        Long ownerId = 99L;
+        
+        AppUser owner = new AppUser(); owner.setId(ownerId);
+        AppUser renter = new AppUser(); renter.setId(50L); 
+
+        Item item = new Item(); item.setOwner(owner); item.setPricePerDay(BigDecimal.TEN);
+
+        Rental rental = new Rental();
+        rental.setId(rentalId);
+        rental.setOwner(owner);
+        rental.setRenter(renter); 
+        rental.setItem(item);     
+        rental.setStatus(RentalStatus.PENDING);
+        rental.setStartDate(LocalDate.now()); 
+        rental.setEndDate(LocalDate.now().plusDays(1)); 
+
+        when(rentalRepo.findById(rentalId)).thenReturn(java.util.Optional.of(rental));
+
+        com.scoutscouts.web.dto.RentalDtos.RentalDecision decision = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalDecision(false, "No thanks", "Unavailable");
+
+        rentalService.processRentalDecision(ownerId, rentalId, decision);
+
+        assertThat(rental.getStatus()).isEqualTo(RentalStatus.CANCELLED);
+        verify(rentalRepo).save(rental);
+    }
+
+    @Test
+    void processDropOff_ShouldUpdateStatus_WhenConfimedIsReady() {
+        Long rentalId = 102L;
+        Long ownerId = 99L;
+        
+        AppUser owner = new AppUser(); owner.setId(ownerId);
+        Item item = new Item(); item.setId(1L); item.setOwner(owner); item.setPricePerDay(BigDecimal.TEN); item.setName("Item");
+
+        Rental rental = new Rental();
+        rental.setId(rentalId);
+        rental.setOwner(owner);
+        rental.setRenter(new AppUser()); 
+        rental.setItem(item); 
+        rental.setStatus(RentalStatus.CONFIRMED); 
+        rental.setStartDate(LocalDate.now());
+        rental.setEndDate(LocalDate.now().plusDays(1));
+
+        when(rentalRepo.findById(rentalId)).thenReturn(java.util.Optional.of(rental));
+
+        com.scoutscouts.web.dto.RentalDtos.RentalDropOffRequest dropOffReq = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalDropOffRequest("Pickup at my house", List.of("photo1.jpg"));
+
+        rentalService.processDropOff(ownerId, rentalId, dropOffReq);
+
+        assertThat(rental.getStatus()).isEqualTo(RentalStatus.READY_FOR_PICKUP);
+        assertThat(rental.getPickupInstructions()).isEqualTo("Pickup at my house");
+        verify(rentalRepo).save(rental);
+    }
+
+
+
 }

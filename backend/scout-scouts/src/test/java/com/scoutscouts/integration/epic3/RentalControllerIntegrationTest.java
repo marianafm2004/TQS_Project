@@ -1,4 +1,4 @@
-package com.scoutscouts.integration.epic2;
+package com.scoutscouts.integration.epic3;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.scoutscouts.model.RentalStatus;
@@ -123,7 +123,6 @@ class RentalControllerIntegrationTest {
     void getRentalsByOwner_ShouldReturn200AndListOfRentals() throws Exception {
         Long ownerId = 10L;
         
-        // Mock: O Service (que é mockado) devolve uma lista de sumários
         when(rentalService.getRentalsByOwner(ownerId)).thenReturn( 
             List.of(
                 new RentalSummary(
@@ -145,7 +144,7 @@ class RentalControllerIntegrationTest {
             )
         );
 
-        mockMvc.perform(get(rentalEndpoint + "/owner") // Endpoint: /api/rentals/owner
+        mockMvc.perform(get(rentalEndpoint + "/owner") 
                 .header("X-User-Id", ownerId))
             .andExpect(status().isOk()) // 200 OK
             .andExpect(jsonPath("$", hasSize(1)))
@@ -188,5 +187,58 @@ class RentalControllerIntegrationTest {
             .andExpect(jsonPath("$", hasSize(1)))
             .andExpect(jsonPath("$[0].itemName", is("Item B")))
             .andExpect(jsonPath("$[0].status", is("PENDING"))); 
+    }
+
+
+
+    // EPIC3 -> Drop-off Logic (KAN-23)
+
+    @Test
+    void owner_CanApproveRentalRequest() throws Exception {
+        Long rentalId = 1L;
+        Long ownerId = 10L;
+
+        com.scoutscouts.web.dto.RentalDtos.RentalDecision decision = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalDecision(true, "Ok", null);
+
+        when(rentalService.processRentalDecision(any(), any(), any())).thenReturn(
+            new com.scoutscouts.web.dto.RentalDtos.RentalDetails(
+                rentalId, 100L, "Item", "Desc", "img", ownerId, "Owner", "mail", "mail", 20L, "Renter",
+                LocalDate.now(), LocalDate.now(), BigDecimal.TEN, BigDecimal.TEN, 
+                RentalStatus.CONFIRMED, null, null, null, null, null, null, false, null, null, null, null, 1, false, false
+            )
+        );
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(rentalEndpoint + "/{id}/decision", rentalId)
+                .header("X-User-Id", ownerId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(decision)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status", is("CONFIRMED")));
+    }
+
+    @Test
+    void owner_CanDropOffItem() throws Exception {
+        Long rentalId = 1L;
+        Long ownerId = 10L;
+
+        com.scoutscouts.web.dto.RentalDtos.RentalDropOffRequest req = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalDropOffRequest("Here", List.of("proof.jpg"));
+
+        when(rentalService.processDropOff(any(), any(), any())).thenReturn(
+            new com.scoutscouts.web.dto.RentalDtos.RentalDetails(
+                rentalId, 100L, "Item", "Desc", "img", ownerId, "Owner", "mail", "mail", 20L, "Renter",
+                LocalDate.now(), LocalDate.now(), BigDecimal.TEN, BigDecimal.TEN, 
+                RentalStatus.READY_FOR_PICKUP, null, null, "Here", null, null, null, false, null, null, null, null, 1, false, false
+            )
+        );
+
+        mockMvc.perform(post(rentalEndpoint + "/{id}/drop-off", rentalId)
+                .header("X-User-Id", ownerId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(req)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status", is("READY_FOR_PICKUP")))
+            .andExpect(jsonPath("$.pickupInstructions", is("Here")));
     }
 }
