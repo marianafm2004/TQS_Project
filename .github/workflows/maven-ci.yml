@@ -1,6 +1,6 @@
 # This workflow builds the Maven project and runs tests on every push and pull request
 
-name: Maven CI
+name: Maven CI/CD
 
 on:
   push:
@@ -9,7 +9,8 @@ on:
     branches: [ main, develop ]
 
 jobs:
-  build:
+  # CI
+  build: 
     runs-on: ubuntu-latest
 
     steps:
@@ -48,3 +49,33 @@ jobs:
       with:
         name: build-artifact
         path: backend/scout-scouts/target/*.jar
+
+  # CD
+  deploy: 
+    needs: build 
+    if: github.ref == 'refs/heads/main' 
+    runs-on: self-hosted 
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        
+      - name: Download Build Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: build-artifact
+          path: ./backend/scout-scouts/target/ 
+
+      - name: Deploy with Docker Compose
+        working-directory: ./backend/scout-scouts
+        run: |
+          echo "Parando containers e atualizando o serviço..."
+          
+          # Parar e remover os containers antigos (mantém os volumes de dados da DB)
+          docker compose down
+          
+          # Reconstruir a imagem (usa o novo JAR descarregado) e levantar os containers
+          docker compose up -d --build
+          
+          echo "Deploy concluído. Limpando recursos não utilizados."
+          docker system prune -f
