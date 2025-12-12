@@ -248,6 +248,18 @@ class UserServiceTest {
             .hasMessage("Current password is incorrect");
     }
 
+    @Test
+    void changePassword_ShouldThrow_WhenNewPasswordIsTooShort() {
+        ChangePasswordRequest req = new ChangePasswordRequest("oldPass", "12345"); 
+        
+        when(authService.getUserOrThrow(1L)).thenReturn(user);
+        when(passwordEncoder.matches("oldPass", "oldHash")).thenReturn(true);
+
+        assertThatThrownBy(() -> userService.changePassword(1L, req))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("New password must be at least 6 characters");
+    }
+
 
     // EPIC1 -> Edit Renter Profile (KAN-115)
 
@@ -259,7 +271,6 @@ class UserServiceTest {
         when(authService.getUserOrThrow(1L)).thenReturn(user);
         when(userRepo.save(any(AppUser.class))).thenAnswer(i -> i.getArgument(0));
 
-        // Act: Renter atualiza dados para passar confiança
         UpdateProfileRequest req = new UpdateProfileRequest(
             "Renter Fiável", 
             "912345678", 
@@ -291,5 +302,32 @@ class UserServiceTest {
         userService.updateProfile(1L, req);
 
         assertThat(user.getRole()).isEqualTo(com.scoutscouts.model.UserRole.RENTER);
+    }
+
+
+    // EPIC1 -> Admin view of registered users (KAN-14)
+
+    @Test
+    void getUserPublicProfile_ShouldShowFullDetails_WhenProfileIsNotPrivate() {
+        user.setPrivateProfile(false);
+        user.setAvgRating(null);
+        
+        when(authService.getUserOrThrow(1L)).thenReturn(user);
+
+        UserProfileResponse resp = userService.getUserPublicProfile(1L);
+
+        assertThat(resp.email()).isEqualTo("user@test.com");
+        assertThat(resp.privateProfile()).isFalse();
+        assertThat(resp.avgRating()).isEqualTo(0.0);
+    }
+
+    @Test
+    void toProfileResponse_ShouldHandleNullRating_Correctly() {
+        user.setAvgRating(null);
+        when(authService.getUserOrThrow(1L)).thenReturn(user);
+
+        UserProfileResponse resp = userService.getProfile(1L);
+
+        assertThat(resp.avgRating()).isEqualTo(0.0);
     }
 }

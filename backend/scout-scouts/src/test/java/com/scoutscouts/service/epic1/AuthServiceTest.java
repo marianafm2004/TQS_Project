@@ -193,6 +193,20 @@ class AuthServiceTest {
         verify(userRepo).save(any(AppUser.class));
     }
 
+    @Test
+    void register_ShouldDefaultToRenter_WhenRoleIsBlank() {
+        
+        RegisterRequest req = new RegisterRequest("User", "blank@test.com", "pass123", "   ", null);
+        
+        when(userRepo.existsByEmail(req.email())).thenReturn(false);
+        when(passwordEncoder.encode(req.password())).thenReturn("encoded");
+        when(userRepo.save(any(AppUser.class))).thenAnswer(i -> i.getArgument(0));
+
+        AuthResponse resp = authService.register(req);
+
+        assertThat(resp.user().role()).isEqualTo("RENTER");
+    }
+
 
     // EPIC1 -> User Login (KAN-10)
 
@@ -306,5 +320,21 @@ class AuthServiceTest {
         AuthResponse response = authService.login(req);
         
         assertThat(response.user().email()).isEqualTo("user@test.com");
+    }
+
+
+    // EPIC1 -> Admin view of registered users (KAN-14)
+    @Test
+    void verifyAdmin_ShouldThrow_WhenUserIsNotAdmin() {
+        
+        AppUser regularUser = new AppUser();
+        regularUser.setId(99L);
+        regularUser.setRole(UserRole.RENTER); 
+
+        when(userRepo.findById(99L)).thenReturn(Optional.of(regularUser));
+
+        assertThatThrownBy(() -> authService.verifyAdmin(99L))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("only ADMIN role is permitted");
     }
 }

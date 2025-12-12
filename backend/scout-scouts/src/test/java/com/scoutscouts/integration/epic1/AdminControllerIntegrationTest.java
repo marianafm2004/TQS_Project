@@ -10,6 +10,8 @@ import com.scoutscouts.service.UserService;
 import com.scoutscouts.web.dto.AdminDtos.AdminStats;
 import com.scoutscouts.web.dto.AdminDtos.AdminUserSummary;
 import com.scoutscouts.web.dto.AdminDtos.UserDeactivationRequest;
+import com.scoutscouts.service.ItemService;
+import com.scoutscouts.service.RentalService;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,6 +53,9 @@ class AdminControllerIntegrationTest {
     @MockBean private UserService userService;
     @MockBean private AuthService authService;
     @MockBean private DashboardService dashboardService;
+
+    @MockBean private ItemService itemService;
+    @MockBean private RentalService rentalService;
 
     private AppUser admin;
     private AppUser owner1;
@@ -157,20 +162,19 @@ class AdminControllerIntegrationTest {
 
     @Test
     void admin_canGetPlatformStats() throws Exception {
-        // CORREÇÃO: Construtor atualizado com 9 argumentos
+
         AdminStats statsDummy = new AdminStats(
-            10L, // totalUsers
-            5L,  // totalOwners
-            5L,  // totalRenters
-            0L,  // totalItems
-            0L,  // totalRentals
-            0L,  // activeRentals
-            0L,  // pendingReviews (Novo campo!)
-            BigDecimal.valueOf(100.0), // totalRevenue
-            BigDecimal.valueOf(4.5)    // avgRating
+            10L, 
+            5L,  
+            5L,  
+            0L,  
+            0L,
+            0L,  
+            0L,  
+            BigDecimal.valueOf(100.0), 
+            BigDecimal.valueOf(4.5)    
         );
 
-        // Usa any() para aceitar qualquer ID
         when(dashboardService.getAdminStats(any())).thenReturn(statsDummy);
 
         mockMvc.perform(get("/api/admin/stats")
@@ -222,5 +226,59 @@ class AdminControllerIntegrationTest {
                 .param("search", "ZZZZZ"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$", hasSize(4)));
+    }
+
+    @Test
+    void admin_canViewUserRentals() throws Exception {
+        when(rentalService.getRentalsByRenter(owner1.getId())).thenReturn(java.util.Collections.emptyList());
+
+        mockMvc.perform(get("/api/admin/users/{userId}/rentals", owner1.getId())
+                .header("X-User-Id", admin.getId()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void admin_canViewUserInventory() throws Exception {
+        when(itemService.listByOwner(owner1.getId())).thenReturn(java.util.Collections.emptyList());
+
+        mockMvc.perform(get("/api/admin/users/{userId}/inventory", owner1.getId())
+                .header("X-User-Id", admin.getId()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void admin_canViewItemRentalHistory() throws Exception {
+        Long itemId = 55L;
+        com.scoutscouts.web.dto.AdminDtos.ItemRentalsHistory historyMock = 
+            new com.scoutscouts.web.dto.AdminDtos.ItemRentalsHistory(
+                itemId, "Item Teste", "Dono", "dono@mail.com", BigDecimal.TEN, java.util.Collections.emptyList()
+            );
+
+        when(dashboardService.getItemRentalHistory(itemId)).thenReturn(historyMock);
+
+        mockMvc.perform(get("/api/admin/items/{itemId}/rentals", itemId)
+                .header("X-User-Id", admin.getId()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.itemName", is("Item Teste")));
+    }
+
+    @Test
+    void admin_canListAllItemsInPlatform() throws Exception {
+        when(itemService.getAllItemsForAdmin(admin.getId())).thenReturn(java.util.Collections.emptyList());
+
+        mockMvc.perform(get("/api/admin/items")
+                .header("X-User-Id", admin.getId()))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void verifyAdmin_ShouldThrow_WhenUserIsNotAdmin() throws Exception {
+        when(authService.getUserOrThrow(owner1.getId())).thenReturn(owner1); 
+
+        mockMvc.perform(get("/api/admin/users/{userId}/inventory", owner1.getId()) 
+                .header("X-User-Id", owner1.getId()))
+            .andExpect(status().isInternalServerError());
     }
 }
