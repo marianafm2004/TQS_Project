@@ -544,7 +544,7 @@ class RentalServiceTest {
     @Test
     void getActiveRentalsByOwner_ShouldCallRepositoryWithCorrectStatuses() {
 
-        Long ownerId = 99L;
+        Long ownerId = 99L; 
         AppUser owner = new AppUser(); owner.setId(ownerId);
         
         when(authService.getUserOrThrow(ownerId)).thenReturn(owner);
@@ -553,17 +553,16 @@ class RentalServiceTest {
         rental.setId(1L); 
         rental.setStartDate(LocalDate.now());
         rental.setOwner(owner);
-        rental.setRenter(new AppUser()); 
-        rental.setItem(new Item());     
+        rental.setRenter(new AppUser());
+        rental.setItem(new Item());
         
-        when(rentalRepo.findByOwnerAndStatusIn(any(), any()))
+        when(rentalRepo.findByOwnerAndStatusIn(any(), anyList()))
             .thenReturn(List.of(rental));
 
         List<RentalSummary> results = rentalService.getActiveRentalsByOwner(ownerId);
 
         assertThat(results).hasSize(1);
-
-        verify(rentalRepo).findByOwnerAndStatusIn(eq(owner), anyCollection());
+        verify(rentalRepo).findByOwnerAndStatusIn(eq(owner), anyList());
     }
 
     @Test
@@ -593,7 +592,6 @@ class RentalServiceTest {
     @Test
     void getAllRentalsByItem_ShouldReturnAllHistory() {
 
-        Long itemId = 42L;
         Item item = new Item(); item.setId(itemId);
         
         when(itemRepo.findById(itemId)).thenReturn(java.util.Optional.of(item));

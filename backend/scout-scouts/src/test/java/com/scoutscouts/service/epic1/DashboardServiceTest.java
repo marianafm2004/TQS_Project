@@ -147,10 +147,10 @@ class DashboardServiceTest {
         item.setName("Tenda Deluxe");
         item.setAvgRating(BigDecimal.valueOf(4.5));
         
-        AppUser owner = new AppUser();
-        owner.setFullName("Dono Teste");
-        owner.setEmail("dono@test.com");
-        item.setOwner(owner);
+        AppUser itemOwner = new AppUser();
+        itemOwner.setFullName("Dono Teste");
+        itemOwner.setEmail("dono@test.com");
+        item.setOwner(itemOwner);
 
         when(itemRepo.findById(itemId)).thenReturn(Optional.of(item));
         when(rentalService.getAllRentalsByItem(itemId)).thenReturn(Collections.emptyList());
