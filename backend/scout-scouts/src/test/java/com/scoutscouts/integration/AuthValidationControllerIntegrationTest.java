@@ -1,4 +1,4 @@
-package com.scoutscouts.integration.epic1;
+package com.scoutscouts.integration;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.scoutscouts.model.AppUser;

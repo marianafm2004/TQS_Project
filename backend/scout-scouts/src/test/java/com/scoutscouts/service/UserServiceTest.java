@@ -1,4 +1,4 @@
-package com.scoutscouts.service.epic1;
+package com.scoutscouts.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

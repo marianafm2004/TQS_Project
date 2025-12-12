@@ -1,4 +1,4 @@
-package com.scoutscouts.service.epic3;
+package com.scoutscouts.service;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;

@@ -1,4 +1,4 @@
-package com.scoutscouts.service.epic1;
+package com.scoutscouts.service;
 
 import com.scoutscouts.model.AppUser;
 import com.scoutscouts.model.UserRole;

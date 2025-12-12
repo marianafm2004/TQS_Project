@@ -1,4 +1,4 @@
-package com.scoutscouts.unit.epic1;
+package com.scoutscouts.unit;
 
 import org.junit.jupiter.api.Test;
 import com.scoutscouts.web.dto.AdminDtos.AdminUserSummary;
