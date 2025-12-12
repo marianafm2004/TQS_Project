@@ -14,6 +14,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import com.scoutscouts.model.AppUser;
+import com.scoutscouts.model.UserRole;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Map;
 
@@ -31,6 +34,7 @@ class AuthControllerIntegrationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private AppUserRepository userRepo;
+    @Autowired private PasswordEncoder passwordEncoder;
 
     @BeforeEach
     void setUp() {
@@ -76,5 +80,28 @@ class AuthControllerIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(login)))
                 .andExpect(status().is4xxClientError()); 
+    }
+
+
+
+    // EPIC4 -> Admmin deactivate user account (KAN-15)
+
+    @Test
+    void login_ShouldFail_WhenUserIsDeactivated() throws Exception {
+        AppUser bannedUser = new AppUser();
+        bannedUser.setFullName("Banned User");
+        bannedUser.setEmail("banned@test.com");
+        bannedUser.setPasswordHash(passwordEncoder.encode("password123")); 
+        bannedUser.setRole(UserRole.RENTER);
+        bannedUser.setActive(false); 
+        userRepo.save(bannedUser);
+
+        com.scoutscouts.web.dto.AuthDtos.LoginRequest login = 
+            new com.scoutscouts.web.dto.AuthDtos.LoginRequest("banned@test.com", "password123");
+
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(login)))
+                .andExpect(status().isConflict()); 
     }
 }

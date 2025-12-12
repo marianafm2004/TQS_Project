@@ -280,4 +280,29 @@ class AdminControllerIntegrationTest {
                 .header("X-User-Id", owner1.getId()))
             .andExpect(status().isInternalServerError());
     }
+
+
+
+    // EPIC4 -> Admmin deactivate user account (KAN-15)
+
+    @Test
+    void admin_DeactivatesUser_Success() throws Exception {
+        com.scoutscouts.web.dto.AdminDtos.UserDeactivationRequest deactiveReq = 
+            new com.scoutscouts.web.dto.AdminDtos.UserDeactivationRequest(false);
+        
+        com.scoutscouts.web.dto.AdminDtos.AdminUserSummary deactivatedSummary = 
+            new com.scoutscouts.web.dto.AdminDtos.AdminUserSummary(
+                owner1.getId(), "Owner", "email", "OWNER", false, java.time.Instant.now(), java.math.BigDecimal.ZERO
+            );
+        
+        when(userService.setUserActiveStatus(admin.getId(), owner1.getId(), false))
+            .thenReturn(deactivatedSummary);
+
+        mockMvc.perform(post("/api/admin/users/{userId}/status", owner1.getId())
+                .header("X-User-Id", admin.getId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(deactiveReq)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.active", is(false)));
+    }
 }

@@ -66,4 +66,24 @@ class AdminDtoUnitTest {
 
         assertTrue(req.setActive());
     }
+
+
+
+    // EPIC4 -> Admmin deactivate user account (KAN-15)
+
+    @Test
+    void testUserDeactivationRequest_Deactivate() {
+        com.scoutscouts.web.dto.AdminDtos.UserDeactivationRequest req = 
+            new com.scoutscouts.web.dto.AdminDtos.UserDeactivationRequest(false);
+
+        assertFalse(req.setActive(), "Should be false for deactivation");
+    }
+
+    @Test
+    void testUserDeactivationRequest_Reactivate() {
+        com.scoutscouts.web.dto.AdminDtos.UserDeactivationRequest req = 
+            new com.scoutscouts.web.dto.AdminDtos.UserDeactivationRequest(true);
+
+        assertTrue(req.setActive(), "Should be true for reactivation");
+    }
 }

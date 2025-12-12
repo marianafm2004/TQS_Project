@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import com.scoutscouts.model.UserRole;
+import static org.mockito.Mockito.never;
 
 import com.scoutscouts.model.AppUser;
 import com.scoutscouts.repository.AppUserRepository;
@@ -188,13 +191,11 @@ class UserServiceTest {
 
     @Test
     void updateProfile_ShouldSkipLogic_WhenFieldsAreBlankOrNull() {
-        // Envia strings vazias "" ou espaços "  " para testar o .isBlank()
-        // Isto obriga o código a TESTAR O 'ELSE' (não entrar no if)
         UpdateProfileRequest req = new UpdateProfileRequest(
             "Name", 
-            "",       // Phone vazio (testa o !isBlank)
-            "   ",    // Location espaços (testa o !isBlank)
-            null,     // Bio null
+            "",      
+            "   ",    
+            null,     
             null, 
             null
         );
@@ -204,9 +205,8 @@ class UserServiceTest {
 
         userService.updateProfile(1L, req);
 
-        // Garante que os valores antigos NÃO mudaram (ou seja, o if foi saltado)
-        assertThat(user.getPhone()).isEqualTo("123");       // Valor original do setUp()
-        assertThat(user.getLocation()).isEqualTo("Lisbon"); // Valor original do setUp()
+        assertThat(user.getPhone()).isEqualTo("123");       
+        assertThat(user.getLocation()).isEqualTo("Lisbon"); 
     }
 
     @Test
@@ -224,12 +224,11 @@ class UserServiceTest {
         ChangePasswordRequest req = new ChangePasswordRequest("oldPass", "newPass123");
         
         when(authService.getUserOrThrow(1L)).thenReturn(user);
-        when(passwordEncoder.matches("oldPass", "oldHash")).thenReturn(true); // Password antiga correta
+        when(passwordEncoder.matches("oldPass", "oldHash")).thenReturn(true); 
         when(passwordEncoder.encode("newPass123")).thenReturn("newHashEncoded");
 
         userService.changePassword(1L, req);
 
-        // Verifica se o save foi chamado (isto mata as linhas vermelhas do userRepo.save)
         verify(userRepo).save(user);
         assertThat(user.getPasswordHash()).isEqualTo("newHashEncoded");
     }
@@ -327,5 +326,44 @@ class UserServiceTest {
         UserProfileResponse resp = userService.getProfile(1L);
 
         assertThat(resp.avgRating()).isEqualTo(0.0);
+    }
+
+
+
+    // EPIC4 -> Admmin deactivate user account (KAN-15)
+
+    @Test
+    void setUserActiveStatus_ShouldDeactivateUser_WhenAuthorized() {
+        
+        Long adminId = 1L;
+        Long targetUserId = 2L; 
+        AppUser adminUser = new AppUser(); 
+        adminUser.setId(adminId); 
+        adminUser.setRole(UserRole.ADMIN);
+
+        user.setId(targetUserId); 
+        user.setActive(true);
+        
+        when(authService.getUserOrThrow(adminId)).thenReturn(adminUser); 
+        when(userRepo.findById(targetUserId)).thenReturn(Optional.of(user));
+
+        userService.setUserActiveStatus(adminId, targetUserId, false);
+
+        assertThat(user.isActive()).isFalse();
+        verify(userRepo).save(user);
+    }
+
+    @Test
+    void setUserActiveStatus_ShouldThrow_WhenAdminDeactivatesSelf() {
+        AppUser adminUser = new AppUser(); adminUser.setId(1L); adminUser.setRole(UserRole.ADMIN);
+        
+        when(authService.getUserOrThrow(1L)).thenReturn(adminUser);
+        when(userRepo.findById(1L)).thenReturn(Optional.of(adminUser));
+
+        assertThatThrownBy(() -> userService.setUserActiveStatus(1L, 1L, false))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("cannot deactivate their own account");
+            
+        verify(userRepo, never()).save(any());
     }
 }
