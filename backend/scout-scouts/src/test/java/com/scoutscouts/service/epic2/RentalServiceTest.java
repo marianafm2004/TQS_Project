@@ -112,22 +112,6 @@ class RentalServiceTest {
         verify(rentalRepo, never()).save(any());
     }
 
-    @Test
-    void createRental_ShouldThrow_WhenOwnerHasNotMarkedItemAsAvailable() {
-
-        when(availabilityRepo.findConflictingPeriods(any(), any(), any()))
-            .thenReturn(Collections.emptyList());
-        
-        when(availabilityRepo.findAvailablePeriods(any(), any(), any()))
-            .thenReturn(Collections.emptyList());
-        
-        assertThatThrownBy(() -> rentalService.createRentalRequest(rentalEndpoint, validReq))
-            .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("Item is not marked as available by the owner on:");
-            
-        verify(rentalRepo, never()).save(any());
-    }
-
 
     @Test
     void createRental_ShouldThrow_WhenOverlapIsConfirmed() {

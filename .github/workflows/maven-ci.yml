@@ -1,6 +1,4 @@
-# This workflow builds the Maven project and runs tests on every push and pull request
-
-name: Maven CI
+name: Maven CI/CD
 
 on:
   push:
@@ -9,7 +7,8 @@ on:
     branches: [ main, develop ]
 
 jobs:
-  build:
+  # CI: 
+  build: 
     runs-on: ubuntu-latest
 
     steps:
@@ -23,28 +22,39 @@ jobs:
         distribution: 'temurin'
         cache: maven
 
-    - name: Build with Maven
+    - name: Build and Test with Maven
       working-directory: ./backend/scout-scouts
       run: mvn -B package --file pom.xml
-
-    - name: Run tests
-      working-directory: ./backend/scout-scouts
-      run: mvn test
-
-    - name: Generate test report
-      if: always()
-      working-directory: ./backend/scout-scouts
-      run: mvn surefire-report:report
-
-    - name: Upload test results
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: test-results
-        path: backend/scout-scouts/target/surefire-reports/
 
     - name: Upload build artifact
       uses: actions/upload-artifact@v4
       with:
         name: build-artifact
         path: backend/scout-scouts/target/*.jar
+
+  # CD
+  deploy: 
+    needs: build 
+    if: github.ref == 'refs/heads/main' 
+    runs-on: self-hosted 
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        
+      - name: Download Build Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: build-artifact
+          path: ./backend/scout-scouts/target/ 
+
+      - name: Deploy with Docker Compose
+        working-directory: ./backend/scout-scouts
+        run: |
+          echo "A reiniciar o serviço..."
+          # Down e Up garantem que a imagem é recriada com o novo JAR
+          docker compose down
+          docker compose up -d --build
+          
+          echo "Limpeza..."
+          docker system prune -f

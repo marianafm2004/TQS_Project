@@ -47,6 +47,8 @@ class RentalDtoUnitTest {
             "url_imagem.jpg", 
             10L, 
             "Owner Nome", 
+            20L,
+            "Renter Name",
             startDate, 
             endDate, 
             BigDecimal.valueOf(25.00), 
