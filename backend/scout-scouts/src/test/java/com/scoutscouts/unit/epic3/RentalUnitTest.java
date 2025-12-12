@@ -1,8 +1,9 @@
-package com.scoutscouts.unit.epic2;
+package com.scoutscouts.unit.epic3;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.scoutscouts.model.Rental; 
 import com.scoutscouts.model.RentalStatus;
@@ -46,5 +47,17 @@ class RentalUnitTest {
     void rental_IsPending_OnCreation() {
         Rental rental = new Rental();
         assertSame(RentalStatus.PENDING, rental.getStatus());
+    }
+
+
+
+    // EPIC3 -> Drop-off Logic (KAN-23)
+
+    @Test
+    void rentalStatus_ShouldHaveCorrectFlowStates() {
+        assertNotNull(RentalStatus.valueOf("CONFIRMED"));
+        assertNotNull(RentalStatus.valueOf("CANCELLED"));
+        assertNotNull(RentalStatus.valueOf("READY_FOR_PICKUP"));
+        assertNotNull(RentalStatus.valueOf("ACTIVE"));
     }
 }

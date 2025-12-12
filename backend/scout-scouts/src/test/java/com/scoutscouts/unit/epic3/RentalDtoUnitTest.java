@@ -1,4 +1,4 @@
-package com.scoutscouts.unit.epic2;
+package com.scoutscouts.unit.epic3;
 
 import org.junit.jupiter.api.Test;
 
@@ -62,5 +62,38 @@ class RentalDtoUnitTest {
         assertEquals("Tenda Familiar", summary.itemName());
         assertEquals(BigDecimal.valueOf(100.00), summary.totalPrice());
         assertSame(RentalStatus.ACTIVE, summary.status());
+    }
+
+
+
+    // EPIC3 -> Drop-off Logic (KAN-23)
+
+    @Test
+    void testRentalDecision_Creation() {
+        com.scoutscouts.web.dto.RentalDtos.RentalDecision decision = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalDecision(true, "Aprovado", null);
+
+        assertTrue(decision.approve());
+        assertEquals("Aprovado", decision.notes());
+        assertNull(decision.cancellationReason());
+    }
+
+    @Test
+    void testRentalDropOffRequest_Creation() {
+        java.util.List<String> photos = java.util.List.of("url1", "url2");
+        com.scoutscouts.web.dto.RentalDtos.RentalDropOffRequest req = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalDropOffRequest("Porta 4", photos);
+
+        assertEquals("Porta 4", req.pickupInstructions());
+        assertEquals(2, req.proofImageUrls().size());
+    }
+
+    @Test
+    void testRentalPickupRequest_Creation() {
+        com.scoutscouts.web.dto.RentalDtos.RentalPickupRequest req = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalPickupRequest(true, "Sem problemas");
+
+        assertTrue(req.confirmCondition());
+        assertEquals("Sem problemas", req.reportIssueNotes());
     }
 }
