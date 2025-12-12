@@ -28,6 +28,7 @@
         <cucumber.version>7.14.0</cucumber.version>
         <playwright.version>1.43.0</playwright.version>
 
+        <sonar.projectKey>scout-scouts_backend</sonar.projectKey>
         <sonar.organization>scout-scouts</sonar.organization>
 
     </properties>
