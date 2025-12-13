@@ -40,4 +40,25 @@ class ReviewDtoUnitTest {
         ReviewRequest req = new ReviewRequest(1L, 5, "   ");
         assertFalse(validator.validate(req).isEmpty(), "Comment should not be blank");
     }
+
+
+    // EPIC5 -> View renter reviews (KAN-35)
+
+    @Test
+    void reviewRequest_ShouldFail_WhenRatingTooLow() {
+        ReviewRequest req = new ReviewRequest(1L, 0, "Mau"); 
+        assertFalse(validator.validate(req).isEmpty(), "Rating 0 deve falhar");
+    }
+
+    @Test
+    void reviewRequest_ShouldFail_WhenRatingTooHigh() {
+        ReviewRequest req = new ReviewRequest(1L, 6, "Exagerado");
+        assertFalse(validator.validate(req).isEmpty(), "Rating 6 deve falhar");
+    }
+
+    @Test
+    void reviewRequest_ShouldFail_WhenRentalIdIsNull() {
+        ReviewRequest req = new ReviewRequest(null, 5, "Ok");
+        assertFalse(validator.validate(req).isEmpty(), "RentalId null deve falhar");
+    }
 }

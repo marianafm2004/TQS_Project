@@ -211,4 +211,53 @@ class ReviewServiceTest {
         verify(userRepo).save(argThat(user -> user.getAvgRating().doubleValue() == 0.0));
         verify(userRepo).save(argThat(user -> user.getRatingCount() == 0));
     }
+
+    
+    // EPIC5 -> View renter reviews (KAN-35)
+
+    @Test
+    void getReviewsByItem_ShouldReturnList() {
+        Review r = new Review();
+        r.setId(1L); r.setRenterId(renter.getId()); r.setItemId(item.getId()); r.setComment("Bom");
+        
+        when(reviewRepo.findByItemIdOrderByCreatedAtDesc(item.getId())).thenReturn(List.of(r));
+        when(authService.getUserOrThrow(renter.getId())).thenReturn(renter);
+        when(itemRepo.findById(item.getId())).thenReturn(Optional.of(item));
+
+        List<ReviewSummary> result = reviewService.getReviewsByItem(item.getId());
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).comment()).isEqualTo("Bom");
+    }
+
+    @Test
+    void getReviewsByUser_ShouldReturnList() {
+        Review r = new Review();
+        r.setId(1L); r.setRenterId(renter.getId()); r.setItemId(item.getId());
+        
+        when(reviewRepo.findByRenterIdOrderByCreatedAtDesc(renter.getId())).thenReturn(List.of(r));
+        when(authService.getUserOrThrow(renter.getId())).thenReturn(renter);
+        when(itemRepo.findById(item.getId())).thenReturn(Optional.of(item));
+
+        List<ReviewSummary> result = reviewService.getReviewsByUser(renter.getId());
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).reviewerName()).isEqualTo("Renter Test");
+    }
+
+    @Test
+    void getReviewByItemAndUser_ShouldReturnReview() {
+        Review r = new Review();
+        r.setId(1L); r.setRenterId(renter.getId()); r.setItemId(item.getId());
+        
+        when(reviewRepo.findByItemIdAndRenterId(item.getId(), renter.getId()))
+            .thenReturn(Optional.of(r));
+        when(authService.getUserOrThrow(renter.getId())).thenReturn(renter);
+        when(itemRepo.findById(item.getId())).thenReturn(Optional.of(item));
+
+        ReviewSummary result = reviewService.getReviewByItemAndUser(item.getId(), renter.getId());
+
+        assertThat(result).isNotNull();
+        assertThat(result.id()).isEqualTo(1L);
+    }
 }
