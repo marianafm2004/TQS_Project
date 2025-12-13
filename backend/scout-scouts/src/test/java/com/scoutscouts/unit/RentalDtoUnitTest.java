@@ -96,4 +96,24 @@ class RentalDtoUnitTest {
         assertTrue(req.confirmCondition());
         assertEquals("Sem problemas", req.reportIssueNotes());
     }
+
+
+
+    // EPIC4 -> Transaction history for owners (KNA-31)
+
+    @Test
+    void rentalSummary_ShouldHandleFinancialPrecision() {
+        BigDecimal price = new BigDecimal("199.99");
+        
+        RentalSummary transaction = new RentalSummary(
+            1L, 1L, "Item", "img", 1L, "Owner", 2L, "Renter",
+            LocalDate.now(), LocalDate.now(), 
+            BigDecimal.TEN, 
+            price, 
+            RentalStatus.COMPLETED, 
+            null, null
+        );
+
+        assertEquals(new BigDecimal("199.99"), transaction.totalPrice());
+    }
 }

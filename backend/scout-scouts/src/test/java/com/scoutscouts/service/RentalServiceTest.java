@@ -598,4 +598,67 @@ class RentalServiceTest {
 
         verify(rentalRepo).findByItemOrderByCreatedAtDesc(item);
     }
+
+
+
+
+    // EPIC4 -> Transaction history for owners (KNA-31)
+
+    @Test
+    void getRentalsByOwner_ShouldMapFinancialDataCorrectly() {
+        Long ownerId = 99L; 
+        AppUser owner = new AppUser(); owner.setId(ownerId); owner.setFullName("Rich Owner");
+        
+        Rental lucrativeRental = new Rental();
+        lucrativeRental.setId(500L);
+        lucrativeRental.setOwner(owner);
+        lucrativeRental.setRenter(new AppUser()); 
+        lucrativeRental.setItem(new Item());   
+        lucrativeRental.getItem().setName("Canoa");
+        lucrativeRental.setStatus(RentalStatus.COMPLETED);
+        lucrativeRental.setTotalPrice(BigDecimal.valueOf(150.75)); 
+        lucrativeRental.setCreatedAt(java.time.Instant.now());
+
+        when(authService.getUserOrThrow(ownerId)).thenReturn(owner);
+        when(rentalRepo.findByOwner(owner)).thenReturn(List.of(lucrativeRental));
+
+        List<RentalSummary> results = rentalService.getRentalsByOwner(ownerId);
+
+        assertThat(results).hasSize(1);
+        RentalSummary summary = results.get(0);
+        
+        assertThat(summary.status()).isEqualTo(RentalStatus.COMPLETED);
+        assertThat(summary.totalPrice()).isEqualByComparingTo("150.75");
+        assertThat(summary.ownerName()).isEqualTo("Rich Owner");
+    }
+
+
+    @Test
+    void getRentalsByOwner_ShouldReturnEmptyList_WhenNoTransactionsExist() {
+        Long ownerId = 50L;
+        AppUser owner = new AppUser(); owner.setId(ownerId);
+        
+        when(authService.getUserOrThrow(ownerId)).thenReturn(owner);
+        when(rentalRepo.findByOwner(owner)).thenReturn(java.util.Collections.emptyList());
+
+        List<RentalSummary> results = rentalService.getRentalsByOwner(ownerId);
+
+        assertThat(results).isEmpty();
+        verify(rentalRepo).findByOwner(owner);
+    }
+
+    @Test
+    void getRentalsByOwner_ShouldThrow_WhenUserDoesNotExist() {
+
+        Long invalidId = 999L;
+
+        when(authService.getUserOrThrow(invalidId))
+            .thenThrow(new IllegalArgumentException("User not found"));
+
+        assertThatThrownBy(() -> rentalService.getRentalsByOwner(invalidId))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("User not found");
+            
+        verify(rentalRepo, never()).findByOwner(any());
+    }
 }
