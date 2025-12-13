@@ -172,6 +172,66 @@ class RentalServiceTest {
         verify(rentalRepo, times(1)).save(any(Rental.class));
     }
 
+    @Test
+    void processRentalDecision_ShouldAutoCancelOverlappingPendings() {
+        Long approvedId = 100L;
+        Long otherId = 101L;
+        
+        Rental approvedRental = new Rental(); 
+        approvedRental.setId(approvedId);
+        approvedRental.setStatus(RentalStatus.PENDING);
+        approvedRental.setStartDate(LocalDate.now());
+        approvedRental.setEndDate(LocalDate.now().plusDays(2));
+        approvedRental.setItem(new Item());
+        approvedRental.setOwner(new AppUser()); approvedRental.getOwner().setId(99L); 
+        approvedRental.setRenter(new AppUser()); approvedRental.getRenter().setId(50L); 
+
+        Rental conflictingRental = new Rental(); 
+        conflictingRental.setId(otherId);
+        conflictingRental.setStatus(RentalStatus.PENDING);
+        conflictingRental.setRenter(new AppUser()); 
+
+        when(rentalRepo.findById(approvedId)).thenReturn(java.util.Optional.of(approvedRental));
+        when(rentalRepo.findByItemAndStartDateLessThanEqualAndEndDateGreaterThanEqual(any(), any(), any()))
+            .thenReturn(List.of(approvedRental, conflictingRental));
+
+        com.scoutscouts.web.dto.RentalDtos.RentalDecision decision = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalDecision(true, "Approved", null);
+        
+        rentalService.processRentalDecision(99L, approvedId, decision);
+
+        assertThat(approvedRental.getStatus()).isEqualTo(RentalStatus.CONFIRMED);
+        assertThat(conflictingRental.getStatus()).isEqualTo(RentalStatus.CANCELLED);
+        verify(rentalRepo).save(conflictingRental);
+    }
+
+
+    @Test
+    void createRental_ShouldThrow_WhenOwnerManuallyBlockedDates() {
+
+        AppUser renter = new AppUser();
+        renter.setId(1L);
+        renter.setRole(com.scoutscouts.model.UserRole.RENTER); 
+
+        Item item = new Item();
+        item.setId(55L);
+        item.setOwner(new AppUser());
+        item.getOwner().setId(99L); 
+
+        ItemAvailability blockedPeriod = new ItemAvailability();
+        when(availabilityRepo.findConflictingPeriods(any(), any(), any()))
+            .thenReturn(List.of(blockedPeriod));
+            
+        when(itemRepo.findById(any())).thenReturn(java.util.Optional.of(item));
+        when(authService.getUserOrThrow(any())).thenReturn(renter); 
+
+        RentalRequest req = new RentalRequest(55L, LocalDate.now(), LocalDate.now().plusDays(1), "Notes", "Card", "12/26", "123");
+
+        assertThatThrownBy(() -> rentalService.createRentalRequest(1L, req))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("Item is manually blocked by the owner");
+    }
+
 
 
     // EPIC3 -> View ongoing and past rentals (KAN-25)
@@ -248,6 +308,25 @@ class RentalServiceTest {
 
         assertThatThrownBy(() -> rentalService.processReturn(rentalEndpoint, rentalId, req))
             .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void getRentalDetails_ShouldCalculateAuthorizationFlag() {
+        Long renterId = 50L;
+        Long ownerId = 99L;
+        
+        Rental rental = new Rental();
+        rental.setId(1L);
+        rental.setItem(new Item());
+        rental.setRenter(new AppUser()); rental.getRenter().setId(renterId);
+        rental.setOwner(new AppUser()); rental.getOwner().setId(ownerId);
+        rental.setStartDate(LocalDate.now()); rental.setEndDate(LocalDate.now());
+
+        when(rentalRepo.findById(1L)).thenReturn(java.util.Optional.of(rental));
+
+        RentalDetails details = rentalService.getRentalDetails(renterId, 1L);
+        
+        assertThat(details).isNotNull();
     }
 
 
@@ -486,6 +565,75 @@ class RentalServiceTest {
             .hasMessage("Item is not ready for pickup yet");
     }
 
+    @Test
+    void processDropOff_ShouldThrow_WhenPhotosMissing() {
+        Rental rental = new Rental();
+        rental.setOwner(new AppUser()); rental.getOwner().setId(99L);
+        rental.setStatus(RentalStatus.CONFIRMED);
+
+        when(rentalRepo.findById(1L)).thenReturn(java.util.Optional.of(rental));
+
+        com.scoutscouts.web.dto.RentalDtos.RentalDropOffRequest reqNull = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalDropOffRequest("Instr", null);
+            
+        assertThatThrownBy(() -> rentalService.processDropOff(99L, 1L, reqNull))
+            .isInstanceOf(IllegalArgumentException.class);
+            
+        com.scoutscouts.web.dto.RentalDtos.RentalDropOffRequest reqEmpty = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalDropOffRequest("Instr", Collections.emptyList());
+
+        assertThatThrownBy(() -> rentalService.processDropOff(99L, 1L, reqEmpty))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void processDropOff_ShouldThrow_WhenStatusNotConfirmed() {
+        Rental rental = new Rental();
+        rental.setOwner(new AppUser()); rental.getOwner().setId(99L);
+        rental.setStatus(RentalStatus.PENDING);
+
+        when(rentalRepo.findById(1L)).thenReturn(java.util.Optional.of(rental));
+        
+        com.scoutscouts.web.dto.RentalDtos.RentalDropOffRequest req = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalDropOffRequest("Instr", List.of("img"));
+
+        assertThatThrownBy(() -> rentalService.processDropOff(99L, 1L, req))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("Rental must be CONFIRMED before drop-off");
+    }
+
+    @Test
+    void processPickup_ShouldThrow_WhenUserIsNotRenter() {
+        Rental rental = new Rental();
+        rental.setRenter(new AppUser()); rental.getRenter().setId(50L);
+
+        when(rentalRepo.findById(1L)).thenReturn(java.util.Optional.of(rental));
+
+        com.scoutscouts.web.dto.RentalDtos.RentalPickupRequest req = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalPickupRequest(true, "Ok");
+
+        assertThatThrownBy(() -> rentalService.processPickup(99L, 1L, req))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("Only renter can pickup item");
+    }
+
+    @Test
+    void processReturn_ShouldThrow_WhenStatusNotActive() {
+        Rental rental = new Rental();
+        rental.setRenter(new AppUser()); rental.getRenter().setId(50L);
+        rental.setStatus(RentalStatus.READY_FOR_PICKUP);
+
+        when(rentalRepo.findById(1L)).thenReturn(java.util.Optional.of(rental));
+
+        com.scoutscouts.web.dto.RentalDtos.RentalReturnRequest req = 
+            new com.scoutscouts.web.dto.RentalDtos.RentalReturnRequest("Notes", List.of("img"));
+
+        assertThatThrownBy(() -> rentalService.processReturn(50L, 1L, req))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("Rental is not active");
+    }
+
+
 
     // EPIC3 -> Request equipment rental (KAN-22)
 
@@ -531,6 +679,28 @@ class RentalServiceTest {
         RentalDetails details = rentalService.createRentalRequest(rentalEndpoint, sameDayReq);
 
         assertThat(details.totalPrice()).isEqualByComparingTo("10.00");
+    }
+
+    @Test
+    void createRental_ShouldCalculate1Day_WhenStartEqualsEnd() {
+        LocalDate sameDay = LocalDate.of(2026, 5, 20);
+        RentalRequest req = new RentalRequest(1L, sameDay, sameDay, "Notes", "Card", "12/26", "123");
+        
+        Item item = new Item();
+        item.setPricePerDay(BigDecimal.valueOf(50.00));
+        item.setOwner(new AppUser()); item.getOwner().setId(99L);
+        
+        AppUser renter = new AppUser(); renter.setId(1L); renter.setRole(com.scoutscouts.model.UserRole.RENTER);
+
+        when(authService.getUserOrThrow(1L)).thenReturn(renter);
+        when(itemRepo.findById(1L)).thenReturn(java.util.Optional.of(item));
+        when(availabilityRepo.findConflictingPeriods(any(), any(), any())).thenReturn(Collections.emptyList());
+        when(rentalRepo.findByItemAndStartDateLessThanEqualAndEndDateGreaterThanEqual(any(), any(), any()))
+            .thenReturn(Collections.emptyList());
+
+        RentalDetails details = rentalService.createRentalRequest(1L, req);
+
+        assertThat(details.totalPrice()).isEqualByComparingTo("50.00");
     }
 
 
@@ -660,5 +830,31 @@ class RentalServiceTest {
             .hasMessage("User not found");
             
         verify(rentalRepo, never()).findByOwner(any());
+    }
+
+
+    @Test
+    void completeRental_ShouldThrow_WhenUserIsNotOwner() {
+        Rental rental = new Rental();
+        rental.setOwner(new AppUser()); rental.getOwner().setId(99L);
+        
+        when(rentalRepo.findById(1L)).thenReturn(java.util.Optional.of(rental));
+
+        assertThatThrownBy(() -> rentalService.completeRental(50L, 1L))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("Only the owner can complete the rental.");
+    }
+
+    @Test
+    void completeRental_ShouldThrow_WhenStatusIsNotReturned() {
+        Rental rental = new Rental();
+        rental.setOwner(new AppUser()); rental.getOwner().setId(99L);
+        rental.setStatus(RentalStatus.ACTIVE);
+
+        when(rentalRepo.findById(1L)).thenReturn(java.util.Optional.of(rental));
+
+        assertThatThrownBy(() -> rentalService.completeRental(99L, 1L))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("Rental must be RETURNED before completion.");
     }
 }

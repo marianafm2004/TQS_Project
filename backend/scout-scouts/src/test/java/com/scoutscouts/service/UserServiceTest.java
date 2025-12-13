@@ -257,6 +257,53 @@ class UserServiceTest {
             .hasMessage("New password must be at least 6 characters");
     }
 
+    @Test
+    void updateProfile_ShouldIgnoreNullOrBlankFields() {
+        Long userId = 1L;
+        AppUser existingUser = new AppUser();
+        existingUser.setId(userId);
+        existingUser.setLocation("Old Location");
+        existingUser.setBio("Old Bio");
+        existingUser.setRole(com.scoutscouts.model.UserRole.RENTER);
+        existingUser.setMemberSince(java.time.LocalDate.now());
+
+        com.scoutscouts.web.dto.UserDtos.UpdateProfileRequest req = 
+            new com.scoutscouts.web.dto.UserDtos.UpdateProfileRequest(
+                "Same Name", "123", null, "   ", null, null
+            );
+
+        when(authService.getUserOrThrow(userId)).thenReturn(existingUser);
+        when(userRepo.save(any(AppUser.class))).thenReturn(existingUser);
+
+        userService.updateProfile(userId, req);
+
+        assertThat(existingUser.getLocation()).isEqualTo("Old Location");
+        assertThat(existingUser.getBio()).isEqualTo("Old Bio");
+    }
+
+    @Test
+    void updateProfile_ShouldUpdateValidFields() {
+        Long userId = 1L;
+        AppUser existingUser = new AppUser();
+        existingUser.setId(userId);
+        existingUser.setRole(com.scoutscouts.model.UserRole.RENTER);
+        existingUser.setMemberSince(java.time.LocalDate.now());
+
+        com.scoutscouts.web.dto.UserDtos.UpdateProfileRequest req = 
+            new com.scoutscouts.web.dto.UserDtos.UpdateProfileRequest(
+                "New Name", "999999", "New Location", "New Bio", true, false
+            );
+
+        when(authService.getUserOrThrow(userId)).thenReturn(existingUser);
+        when(userRepo.save(any(AppUser.class))).thenAnswer(i -> i.getArguments()[0]);
+
+        userService.updateProfile(userId, req);
+
+        assertThat(existingUser.getLocation()).isEqualTo("New Location");
+        assertThat(existingUser.getBio()).isEqualTo("New Bio");
+        assertThat(existingUser.getFullName()).isEqualTo("New Name");
+    }
+
 
     // EPIC1 -> Edit Renter Profile (KAN-115)
 
@@ -365,5 +412,23 @@ class UserServiceTest {
             .hasMessageContaining("cannot deactivate their own account");
             
         verify(userRepo, never()).save(any());
+    }
+
+    @Test
+    void getProfile_ShouldHandleNullAvgRating_Gracefully() {
+        Long userId = 2L;
+        AppUser newbie = new AppUser();
+        newbie.setId(userId);
+        newbie.setAvgRating(null); 
+        newbie.setRole(com.scoutscouts.model.UserRole.RENTER);
+        newbie.setMemberSince(java.time.LocalDate.now());
+
+        when(authService.getUserOrThrow(userId)).thenReturn(newbie);
+
+        com.scoutscouts.web.dto.UserDtos.UserProfileResponse response = 
+            userService.getProfile(userId);
+
+        assertThat(response).isNotNull();
+        assertThat(response.avgRating()).isEqualTo(0.0);
     }
 }
