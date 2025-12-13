@@ -96,7 +96,7 @@ class ReviewServiceTest {
     }
 
     // EPIC5 -> Review equipment (KAN-34)
-    
+
     @Test
     void createReview_ShouldSucceed_WhenRentalIsCompletedAndValid() {
         setupSuccessfulMocks(); 
@@ -120,7 +120,9 @@ class ReviewServiceTest {
     void createReview_ShouldThrow_WhenRentalNotFound() {
         when(rentalRepo.findById(500L)).thenReturn(Optional.empty()); 
 
-        assertThatThrownBy(() -> reviewService.createReview(renter.getId(), validRequest))
+        Long renterId = renter.getId();
+
+        assertThatThrownBy(() -> reviewService.createReview(renterId, validRequest))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Rental not found");
         
@@ -136,7 +138,9 @@ class ReviewServiceTest {
         differentRenter.setId(unauthorizedUserId);
         completedRental.setRenter(differentRenter); 
 
-        assertThatThrownBy(() -> reviewService.createReview(renter.getId(), validRequest))
+        Long renterId = renter.getId();
+
+        assertThatThrownBy(() -> reviewService.createReview(renterId, validRequest)) 
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Only the renter can submit a review");
         
@@ -149,10 +153,12 @@ class ReviewServiceTest {
         
         completedRental.setStatus(RentalStatus.ACTIVE); 
         
-        assertThatThrownBy(() -> reviewService.createReview(renter.getId(), validRequest))
+        Long renterId = renter.getId();
+
+        assertThatThrownBy(() -> reviewService.createReview(renterId, validRequest))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Review can only be submitted after the rental is completed");
-        
+
         verify(reviewRepo, never()).save(any());
     }
 
@@ -161,7 +167,9 @@ class ReviewServiceTest {
         when(rentalRepo.findById(completedRental.getId())).thenReturn(Optional.of(completedRental));
         when(reviewRepo.findByRentalId(500L)).thenReturn(Optional.of(new Review()));
 
-        assertThatThrownBy(() -> reviewService.createReview(renter.getId(), validRequest))
+        Long renterId = renter.getId();
+
+        assertThatThrownBy(() -> reviewService.createReview(renterId, validRequest))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("A review for this rental already exists");
         
