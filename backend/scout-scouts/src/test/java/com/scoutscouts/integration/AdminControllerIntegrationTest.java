@@ -311,20 +311,19 @@ class AdminControllerIntegrationTest {
 
     @Test
     void admin_CanMonitorListings_AndSeeContent() throws Exception {
-        // CORREÇÃO: Construtor alinhado com o teu Record ItemSummary
         com.scoutscouts.web.dto.ItemDtos.ItemSummary summary = 
             new com.scoutscouts.web.dto.ItemDtos.ItemSummary(
-                55L,                 // id
-                "Gun Replica",       // name (Conteúdo sensível para monitorizar)
-                "Weaponry",          // category
-                "Owner Name",        // ownerName
-                "Lisbon",            // location
-                java.math.BigDecimal.TEN, // pricePerDay
-                0.0,                 // avgRating
-                0,                   // ratingCount
-                null,                // status (Podes passar null ou ItemStatus.ACTIVE)
-                "image.jpg",         // mainImageUrl
-                true                 // isAvailable
+                55L,                
+                "Gun Replica",       
+                "Weaponry",         
+                "Owner Name",        
+                "Lisbon",           
+                java.math.BigDecimal.TEN, 
+                0.0,                 
+                0,                   
+                null,                
+                "image.jpg",        
+                true                 
             );
         
         when(itemService.getAllItemsForAdmin(admin.getId()))
@@ -335,5 +334,37 @@ class AdminControllerIntegrationTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].name", is("Gun Replica")))
             .andExpect(jsonPath("$[0].category", is("Weaponry")));
+    }
+
+
+
+    // EPIC4 -> Admin rental statistics (KNA-29)
+
+    @Test
+    void admin_GetPlatformStatistics_Success() throws Exception {
+        
+        com.scoutscouts.web.dto.AdminDtos.AdminStats stats = 
+            new com.scoutscouts.web.dto.AdminDtos.AdminStats(
+                100L, 
+                20L,  
+                500L, 
+                150L, 
+                140L, 
+                5L,   
+                5L,   
+                java.math.BigDecimal.valueOf(4.5),   
+                java.math.BigDecimal.valueOf(100.00) 
+            );
+
+        when(dashboardService.getAdminStats(admin.getId())).thenReturn(stats);
+
+        mockMvc.perform(get("/api/admin/stats")
+                .header("X-User-Id", admin.getId()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalUsers", is(100)))
+            .andExpect(jsonPath("$.totalItems", is(500)))
+            .andExpect(jsonPath("$.activeRentals", is(5)))
+            .andExpect(jsonPath("$.avgRatingPlatform", is(4.5)))
+            .andExpect(jsonPath("$.totalRevenueSimulated", is(100.00)));
     }
 }

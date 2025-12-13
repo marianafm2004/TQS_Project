@@ -50,13 +50,26 @@ class AdminDtoUnitTest {
     void testAdminStats_Creation() {
         com.scoutscouts.web.dto.AdminDtos.AdminStats stats = 
             new com.scoutscouts.web.dto.AdminDtos.AdminStats(
-                10, 2, 5, 20, 5, 1, 0, 
-                BigDecimal.valueOf(4.0), 
-                BigDecimal.valueOf(100.0)
+                100L, 
+                20L,  
+                50L,  
+                200L,
+                150L, 
+                10L, 
+                5L,   
+                BigDecimal.valueOf(4.5), 
+                BigDecimal.valueOf(1000.0) 
             );
 
-        assertEquals(10, stats.totalUsers());
-        assertEquals(BigDecimal.valueOf(100.0), stats.totalRevenueSimulated());
+        assertEquals(100L, stats.totalUsers());
+        assertEquals(20L, stats.totalOwners());
+        assertEquals(50L, stats.totalItems());
+        assertEquals(200L, stats.totalRentals());
+        assertEquals(150L, stats.completedRentals());
+        assertEquals(10L, stats.activeRentals());
+        assertEquals(5L, stats.disputedRentals());
+        assertEquals(BigDecimal.valueOf(4.5), stats.avgRatingPlatform());
+        assertEquals(BigDecimal.valueOf(1000.0), stats.totalRevenueSimulated());
     }
 
     @Test

@@ -82,14 +82,13 @@ class RentalPaymentIntegrationTest {
 
     @Test
     void createRental_ShouldFail_WhenPaymentDeclined() throws Exception {
-        // Simular o serviço a lançar a exceção que o teu código já lança
         when(paymentService.processPayment(any(), any(), any(), any()))
             .thenThrow(new IllegalArgumentException("Invalid payment details"));
 
         com.scoutscouts.web.dto.RentalDtos.RentalRequest req = 
             new com.scoutscouts.web.dto.RentalDtos.RentalRequest(
                 item.getId(), LocalDate.now().plusDays(1), LocalDate.now().plusDays(2), 
-                "Notes", "", "", "" // Dados vazios
+                "Notes", "", "", "" 
             );
 
         mockMvc.perform(post("/api/rentals")
