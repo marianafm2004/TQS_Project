@@ -83,7 +83,9 @@ public class Rental {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt = Instant.now();
 
-    public Rental() {}
+    public Rental() {
+        // Required by JPA
+    }
 
     @PreUpdate
     public void touch() {

@@ -5,10 +5,13 @@ import com.scoutscouts.service.SearchServiceInterface;
 import com.scoutscouts.web.dto.ItemDtos.ItemDetails;
 import com.scoutscouts.web.dto.ItemDtos.ItemRequest;
 import com.scoutscouts.web.dto.ItemDtos.ItemSummary;
+
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import org.slf4j.Logger;         
 
 @RestController
 @RequestMapping("/api")
@@ -17,6 +20,9 @@ public class ItemController {
 
     private final ItemService itemService;
     private final SearchServiceInterface searchService;
+    
+    private static final Logger logger = LoggerFactory.getLogger(ItemController.class);
+
 
     public ItemController(ItemService itemService, SearchServiceInterface searchService) {
         this.itemService = itemService;
@@ -59,17 +65,15 @@ public class ItemController {
     // Owner inventory - items owned by current user
     @GetMapping("/my-items")
     public ResponseEntity<List<ItemSummary>> listMyItems(@RequestHeader("X-User-Id") Long userId) {
-        System.out.println("===== MY-ITEMS ENDPOINT CALLED =====");
-        System.out.println("User ID from header: " + userId);
+        logger.info("===== MY-ITEMS ENDPOINT CALLED =====");
+        logger.info("User ID from header {}", userId);
         
         try {
             List<ItemSummary> items = itemService.listByOwner(userId);
-            System.out.println("Items found: " + items.size());
+            logger.info("Items found: {}", items.size());
             return ResponseEntity.ok(items);
         } catch (Exception e) {
-            System.out.println("ERROR in my-items: " + e.getMessage());
-            e.printStackTrace();
-            throw e;
+            throw new IllegalStateException("ERROR in my-items{}", e);
         }
     }
 
@@ -88,18 +92,16 @@ public class ItemController {
             @RequestHeader("X-User-Id") Long userId,
             @RequestBody ItemRequest request
     ) {
-        System.out.println("===== CREATE ITEM ENDPOINT CALLED =====");
-        System.out.println("User ID from header: " + userId);
-        System.out.println("Item name: " + request.name());
+        logger.info("===== CREATE ITEM ENDPOINT CALLED =====");
+        logger.info("User ID from header: {}", userId);
+        logger.info("Item name: {}", request.name());
         
         try {
             ItemDetails item = itemService.createItem(userId, request);
-            System.out.println("Item created successfully with ID: " + item.id());
+            logger.info("Item created successfully with ID: {}", item.id());
             return ResponseEntity.ok(item);
         } catch (Exception e) {
-            System.out.println("ERROR creating item: " + e.getMessage());
-            e.printStackTrace();
-            throw e;
+            throw new IllegalStateException("ERROR creating item {}", e);
         }
     }
 

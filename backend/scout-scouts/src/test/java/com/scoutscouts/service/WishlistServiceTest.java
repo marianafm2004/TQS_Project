@@ -42,7 +42,8 @@ class WishlistServiceTest {
         item.setId(itemId);
     }
 
-    // --- ADD ITEM ---
+    
+    // EPIC5 -> Wishlist (KAN 125)
 
     @Test
     void addItem_ShouldSave_WhenUserAndItemExistAndNotDuplicate() {
@@ -60,8 +61,6 @@ class WishlistServiceTest {
         when(wishlistRepo.existsById(any(WishlistItemId.class))).thenReturn(true);
 
         wishlistService.addItemToWishlist(renterId, itemId);
-
-        // Se já existe, não deve tentar salvar novamente (evita duplicados/erros)
         verify(wishlistRepo, never()).save(any(WishlistItem.class));
     }
 
@@ -90,8 +89,6 @@ class WishlistServiceTest {
         verify(wishlistRepo, never()).save(any());
     }
 
-    // --- REMOVE ITEM ---
-
     @Test
     void removeItem_ShouldDelete_WhenExists() {
         when(wishlistRepo.existsById(any(WishlistItemId.class))).thenReturn(true);
@@ -109,8 +106,6 @@ class WishlistServiceTest {
 
         verify(wishlistRepo, never()).deleteById(any());
     }
-
-    // --- GET ITEMS ---
 
     @Test
     void getWishlistIds_ShouldReturnListOfStrings() {

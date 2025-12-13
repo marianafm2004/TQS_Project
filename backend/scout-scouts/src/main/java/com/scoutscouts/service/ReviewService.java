@@ -10,7 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -103,7 +102,7 @@ public class ReviewService {
             return;
         }
 
-        List<Long> itemIds = items.stream().map(Item::getId).collect(Collectors.toList());
+        List<Long> itemIds = items.stream().map(Item::getId).toList();
         List<Review> allOwnerReviews = reviewRepo.findByItemIdIn(itemIds);
 
         if (allOwnerReviews.isEmpty()) {
@@ -127,7 +126,7 @@ public class ReviewService {
     public List<ReviewSummary> getReviewsByItem(Long itemId) {
         return reviewRepo.findByItemIdOrderByCreatedAtDesc(itemId).stream()
                 .map(this::toSummary)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     // NOVO MÉTODO: Obtém todas as reviews deixadas pelo Utilizador
@@ -135,7 +134,7 @@ public class ReviewService {
         // Criar este método no ReviewRepository: findByRenterIdOrderByCreatedAtDesc
         return reviewRepo.findByRenterIdOrderByCreatedAtDesc(userId).stream()
                 .map(this::toSummary)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     // NOVO MÉTODO: Obtém a review de um Utilizador para um Item específico

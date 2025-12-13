@@ -18,8 +18,7 @@ public class WishlistController {
         this.wishlistService = wishlistService;
     }
 
-    // Rota GET: Usado para carregar a wishlist inicial
-    // Mapeia para: GET /api/wishlist/{renterId}
+    // Rota GET: Usado para carregar a wishlist inicial (Mapeia para: GET /api/wishlist/{renterId})
     @GetMapping("/{renterId}")
     public ResponseEntity<List<String>> getWishlistIds(@PathVariable Long renterId) {
         // Assume que o Service trata o caso de renterId não existir, devolvendo lista vazia ou lançando exceção
@@ -27,8 +26,7 @@ public class WishlistController {
         return ResponseEntity.ok(itemIds);
     }
     
-    // Rota POST: Usado para adicionar um item
-    // Mapeia para: POST /api/wishlist/{renterId}/{itemId}
+    // Rota POST: Usado para adicionar um item (Mapeia para: POST /api/wishlist/{renterId}/{itemId})
     @PostMapping("/{renterId}/{itemId}")
     public ResponseEntity<Void> addItem(@PathVariable Long renterId, @PathVariable Long itemId) {
         try {
@@ -46,8 +44,7 @@ public class WishlistController {
         }
     }
 
-    // Rota DELETE: Usado para remover um item
-    // Mapeia para: DELETE /api/wishlist/{renterId}/{itemId}
+    // Rota DELETE: Usado para remover um item (Mapeia para: DELETE /api/wishlist/{renterId}/{itemId})
     @DeleteMapping("/{renterId}/{itemId}")
     public ResponseEntity<Void> removeItem(@PathVariable Long renterId, @PathVariable Long itemId) {
         try {

@@ -4,14 +4,12 @@ import com.scoutscouts.model.*;
 import com.scoutscouts.repository.ItemAvailabilityRepository;
 import com.scoutscouts.repository.ItemRepository;
 import com.scoutscouts.web.dto.ItemDtos.AvailabilityPeriod;
-import com.scoutscouts.web.dto.PriceAvailabilityDtos;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -20,6 +18,8 @@ public class PriceAvailabilityService {
     private final ItemRepository itemRepo;
     private final ItemAvailabilityRepository availabilityRepo;
     private final AuthService authService;
+
+    private static final String ITEM_NOT_FOUND = "Item not found";
 
     public PriceAvailabilityService(ItemRepository itemRepo,
                                    ItemAvailabilityRepository availabilityRepo,
@@ -32,7 +32,7 @@ public class PriceAvailabilityService {
     public void updatePrice(Long ownerId, Long itemId, BigDecimal newPrice) {
         AppUser owner = authService.getUserOrThrow(ownerId);
         Item item = itemRepo.findById(itemId)
-                .orElseThrow(() -> new IllegalArgumentException("Item not found"));
+                .orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
 
         if (!item.getOwner().getId().equals(owner.getId())) {
             throw new IllegalStateException("Not your item");
@@ -50,7 +50,7 @@ public class PriceAvailabilityService {
                                       List<AvailabilityPeriod> periods) {
         AppUser owner = authService.getUserOrThrow(ownerId);
         Item item = itemRepo.findById(itemId)
-                .orElseThrow(() -> new IllegalArgumentException("Item not found"));
+                .orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
 
         if (!item.getOwner().getId().equals(owner.getId())) {
             throw new IllegalStateException("Not your item");
@@ -73,7 +73,7 @@ public class PriceAvailabilityService {
     public void addAvailabilityPeriod(Long ownerId, Long itemId, AvailabilityPeriod period) {
         AppUser owner = authService.getUserOrThrow(ownerId);
         Item item = itemRepo.findById(itemId)
-                .orElseThrow(() -> new IllegalArgumentException("Item not found"));
+                .orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
 
         if (!item.getOwner().getId().equals(owner.getId())) {
             throw new IllegalStateException("Not your item");
@@ -98,7 +98,7 @@ public class PriceAvailabilityService {
     public void blockDates(Long ownerId, Long itemId, AvailabilityPeriod period) {
         AppUser owner = authService.getUserOrThrow(ownerId);
         Item item = itemRepo.findById(itemId)
-                .orElseThrow(() -> new IllegalArgumentException("Item not found"));
+                .orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
 
         if (!item.getOwner().getId().equals(owner.getId())) {
             throw new IllegalStateException("Not your item");
@@ -122,17 +122,17 @@ public class PriceAvailabilityService {
 
     public List<AvailabilityPeriod> getAvailability(Long itemId) {
         Item item = itemRepo.findById(itemId)
-                .orElseThrow(() -> new IllegalArgumentException("Item not found"));
+                .orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
 
         return availabilityRepo.findByItemAndStatus(item, AvailabilityStatus.AVAILABLE)
                 .stream()
                 .map(ia -> new AvailabilityPeriod(ia.getStartDate(), ia.getEndDate()))
-                .collect(Collectors.toList());
+                .toList();
     }
 
     public boolean checkAvailability(Long itemId, LocalDate startDate, LocalDate endDate) {
         Item item = itemRepo.findById(itemId)
-                .orElseThrow(() -> new IllegalArgumentException("Item not found"));
+                .orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
 
         List<ItemAvailability> conflicts = availabilityRepo.findConflictingPeriods(
                 item, startDate, endDate);

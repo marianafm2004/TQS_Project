@@ -9,7 +9,6 @@ import com.scoutscouts.web.dto.UserDtos.ChangePasswordRequest;
 
 import java.time.ZoneId;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -82,8 +81,7 @@ public class UserService {
     }
 
     public UserProfileResponse getUserProfile(Long userId) {
-        AppUser user = authService.getUserOrThrow(userId);
-        return toProfileResponse(user);
+        return getProfile(userId);
     }
 
     public UserProfileResponse getUserPublicProfile(Long userId) {
@@ -120,7 +118,7 @@ public class UserService {
 
         return userRepo.findAll().stream()
                 .map(this::toAdminSummary)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     // NOVO MÉTODO: Desativar/Ativar utilizador (Apenas para Admin)

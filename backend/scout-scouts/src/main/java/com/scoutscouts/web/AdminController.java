@@ -2,7 +2,6 @@ package com.scoutscouts.web;
 
 import com.scoutscouts.model.AppUser;
 import com.scoutscouts.model.UserRole;
-import com.scoutscouts.repository.AppUserRepository;
 import com.scoutscouts.service.AuthService;
 import com.scoutscouts.service.DashboardService;
 import com.scoutscouts.service.ItemService;
@@ -24,17 +23,15 @@ import java.util.List;
 @CrossOrigin(origins = "*")
 public class AdminController {
 
-    private final AppUserRepository userRepo;
     private final AuthService authService;
     private final DashboardService dashboardService;
     private final UserService userService;
     private final ItemService itemService;
     private final RentalService rentalService;
 
-    public AdminController(AppUserRepository userRepo, AuthService authService,
+    public AdminController(AuthService authService,
                            DashboardService dashboardService, UserService userService,
                            ItemService itemService, RentalService rentalService) { 
-        this.userRepo = userRepo;
         this.authService = authService;
         this.dashboardService = dashboardService;
         this.userService = userService;

@@ -43,10 +43,4 @@ public class SearchController {
         
         return ResponseEntity.ok(response);
     }
-    
-    // Optional: Endpoint for "Featured" or "Hot" items
-    //@GetMapping("/featured")
-    //public ResponseEntity<List<ItemSummary>> getFeaturedItems(@RequestParam(defaultValue = "10") int limit) {
-    //   return ResponseEntity.ok(searchService.getFeaturedItems(limit));
-    //}
 }

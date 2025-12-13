@@ -53,6 +53,7 @@ public class ItemVersion {
     private AppUser changedBy;
 
     public ItemVersion() {
+        // Required by JPA
     }
 
     // Getters and setters

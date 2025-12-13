@@ -12,6 +12,7 @@ import com.scoutscouts.web.dto.AuthDtos.RegisterRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.logging.Logger;
 
 @Service
 @Transactional
@@ -20,7 +21,8 @@ public class AuthService {
     private final AppUserRepository userRepo;
     private final PasswordEncoder passwordEncoder;
 
-    // CONSTRUTOR ATUALIZADO: AdminCodeRepository removido
+    Logger logger = Logger.getLogger(getClass().getName());
+
     public AuthService(AppUserRepository userRepo,
                        PasswordEncoder passwordEncoder) {
         this.userRepo = userRepo;
@@ -34,11 +36,9 @@ public class AuthService {
 
         UserRole role = parseRole(req.role());
 
-        // LÓGICA DE ADMIN CODE REMOVIDA:
         if (role == UserRole.ADMIN) {
-            System.out.println("ADMIN user registration accepted without code check.");
+            logger.info("ADMIN user registration accepted without code check.");
         }
-        // FIM DA LÓGICA REMOVIDA
 
         AppUser user = new AppUser();
         user.setFullName(req.fullName());

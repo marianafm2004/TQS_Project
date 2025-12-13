@@ -63,6 +63,7 @@ public class Item {
     private Instant updatedAt = Instant.now();
 
     public Item() {
+        // Required by JPA
     }
 
     @PreUpdate
