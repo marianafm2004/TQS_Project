@@ -10,14 +10,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional(readOnly = true)
 public class SearchService {
 
     private final ItemRepository itemRepo;
-    private final CategoryRepository categoryRepo;
     private final ItemImageRepository imageRepo;
     private final ItemAvailabilityRepository availabilityRepo;
 
@@ -26,7 +24,6 @@ public class SearchService {
                         ItemImageRepository imageRepo,
                         ItemAvailabilityRepository availabilityRepo) {
         this.itemRepo = itemRepo;
-        this.categoryRepo = categoryRepo;
         this.imageRepo = imageRepo;
         this.availabilityRepo = availabilityRepo;
     }
@@ -40,7 +37,7 @@ public class SearchService {
                 .filter(item -> filterByPrice(item, filters.minPrice(), filters.maxPrice()))
                 .filter(item -> filterByAvailability(item, filters.startDate(), filters.endDate()))
                 .map(this::toSummary)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private boolean filterByCategory(Item item, Long categoryId) {
@@ -59,9 +56,7 @@ public class SearchService {
         if (price == null) return false;
         
         if (minPrice != null && price.compareTo(minPrice) < 0) return false;
-        if (maxPrice != null && price.compareTo(maxPrice) > 0) return false;
-        
-        return true;
+        return maxPrice == null || price.compareTo(maxPrice) <= 0;
     }
 
     private boolean filterByAvailability(Item item, LocalDate startDate, LocalDate endDate) {

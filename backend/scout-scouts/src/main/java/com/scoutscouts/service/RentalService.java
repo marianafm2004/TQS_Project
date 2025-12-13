@@ -13,7 +13,6 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -24,6 +23,9 @@ public class RentalService {
     private final ItemAvailabilityRepository availabilityRepo;
     private final AuthService authService;
     private final PaymentService paymentService;
+
+    private static final String itemNotFound = "Item not found";
+    private static final String rentalNotFound = "Rental not found";
 
     public RentalService(RentalRepository rentalRepo, 
                          ItemRepository itemRepo, 
@@ -45,7 +47,7 @@ public class RentalService {
         }
 
         Item item = itemRepo.findById(req.itemId())
-                .orElseThrow(() -> new IllegalArgumentException("Item not found"));
+                .orElseThrow(() -> new IllegalArgumentException(itemNotFound));
 
         if (item.getOwner().getId().equals(renterId)) {
             throw new IllegalArgumentException("You cannot rent your own item");
@@ -87,7 +89,7 @@ public class RentalService {
 
     public RentalDetails processRentalDecision(Long userId, Long rentalId, RentalDecision decision) {
         Rental rental = rentalRepo.findById(rentalId)
-                .orElseThrow(() -> new IllegalArgumentException("Rental not found"));
+                .orElseThrow(() -> new IllegalArgumentException(rentalNotFound));
         
         if (!rental.getOwner().getId().equals(userId)) {
             throw new IllegalStateException("Only the owner can manage this request");
@@ -117,7 +119,7 @@ public class RentalService {
 
     public RentalDetails processDropOff(Long userId, Long rentalId, RentalDropOffRequest req) {
         Rental rental = rentalRepo.findById(rentalId)
-                .orElseThrow(() -> new IllegalArgumentException("Rental not found"));
+                .orElseThrow(() -> new IllegalArgumentException(rentalNotFound));
 
         if (!rental.getOwner().getId().equals(userId)) {
             throw new IllegalStateException("Only owner can drop-off item");
@@ -142,7 +144,7 @@ public class RentalService {
 
     public RentalDetails processPickup(Long userId, Long rentalId, RentalPickupRequest req) {
         Rental rental = rentalRepo.findById(rentalId)
-                .orElseThrow(() -> new IllegalArgumentException("Rental not found"));
+                .orElseThrow(() -> new IllegalArgumentException(rentalNotFound));
 
         if (!rental.getRenter().getId().equals(userId)) {
             throw new IllegalStateException("Only renter can pickup item");
@@ -167,7 +169,7 @@ public class RentalService {
 
     public RentalDetails processReturn(Long userId, Long rentalId, RentalReturnRequest req) {
         Rental rental = rentalRepo.findById(rentalId)
-                .orElseThrow(() -> new IllegalArgumentException("Rental not found"));
+                .orElseThrow(() -> new IllegalArgumentException(rentalNotFound));
 
         if (!rental.getRenter().getId().equals(userId)) {
             throw new IllegalStateException("Only renter can return item");
@@ -192,7 +194,7 @@ public class RentalService {
 
     public RentalDetails completeRental(Long userId, Long rentalId) {
         Rental rental = rentalRepo.findById(rentalId)
-                .orElseThrow(() -> new IllegalArgumentException("Rental not found"));
+                .orElseThrow(() -> new IllegalArgumentException(rentalNotFound));
 
         if (!rental.getOwner().getId().equals(userId)) {
             throw new IllegalStateException("Only the owner can complete the rental.");
@@ -231,7 +233,7 @@ public class RentalService {
         return rentalRepo.findByOwnerAndStatusIn(owner, activeStatuses).stream()
                 .sorted(Comparator.comparing(Rental::getStartDate))
                 .map(this::toSummary)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private void rejectOverlappingPendings(Rental approvedRental) {
@@ -290,7 +292,7 @@ public class RentalService {
         return rentalRepo.findByRenter(renter).stream()
                 .sorted(Comparator.comparing(Rental::getCreatedAt).reversed())
                 .map(this::toSummary)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     public List<RentalSummary> getRentalsByOwner(Long ownerId) {
@@ -298,16 +300,17 @@ public class RentalService {
         return rentalRepo.findByOwner(owner).stream()
                 .sorted(Comparator.comparing(Rental::getCreatedAt).reversed())
                 .map(this::toSummary)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     public RentalDetails getRentalDetails(Long userId, Long rentalId) {
         Rental rental = rentalRepo.findById(rentalId)
-                .orElseThrow(() -> new IllegalArgumentException("Rental not found"));
+                .orElseThrow(() -> new IllegalArgumentException(rentalNotFound));
 
         // Basic authorization check
-        boolean isAuthorized = rental.getRenter().getId().equals(userId) || 
-                               rental.getOwner().getId().equals(userId);
+        if (!rental.getRenter().getId().equals(userId) && !rental.getOwner().getId().equals(userId)) {
+            throw new IllegalStateException("You are not authorized to access this rental");
+        }
                                
         // Note: Admin check is typically handled in Controller, but can be added here if needed.
         // For now, we assume controller validated if it wasn't one of these users.
@@ -316,7 +319,7 @@ public class RentalService {
     }
     public List<RentalSummary> getActiveRentalsByItem(Long itemId) {
         Item item = itemRepo.findById(itemId)
-                .orElseThrow(() -> new IllegalArgumentException("Item not found"));
+                .orElseThrow(() -> new IllegalArgumentException(itemNotFound));
         
         List<RentalStatus> activeStatuses = List.of(
             RentalStatus.CONFIRMED,
@@ -328,19 +331,19 @@ public class RentalService {
         return rentalRepo.findByItemAndStatusIn(item, activeStatuses).stream()
                 .sorted(Comparator.comparing(Rental::getStartDate))
                 .map(this::toSummary)
-                .collect(Collectors.toList());
+                .toList();
     }
     // Dentro de RentalService.java
 
 // NOVO MÉTODO: Obtém todos os alugueres, independentemente do status
 public java.util.List<com.scoutscouts.web.dto.RentalDtos.RentalSummary> getAllRentalsByItem(Long itemId) {
     com.scoutscouts.model.Item item = itemRepo.findById(itemId)
-            .orElseThrow(() -> new IllegalArgumentException("Item not found"));
+            .orElseThrow(() -> new IllegalArgumentException(itemNotFound));
     
     // Requer: List<Rental> findByItemOrderByCreatedAtDesc(Item item) no RentalRepository
     return rentalRepo.findByItemOrderByCreatedAtDesc(item).stream()
             .map(this::toSummary) // Reutiliza o método toSummary existente
-            .collect(Collectors.toList());
+            .toList();
 }
     private RentalSummary toSummary(Rental r) {
         return new RentalSummary(

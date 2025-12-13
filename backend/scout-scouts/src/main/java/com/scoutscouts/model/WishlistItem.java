@@ -24,6 +24,7 @@ public class WishlistItem {
     private Instant createdAt = Instant.now();
 
     public WishlistItem() {
+        // Required by JPA
     }
 
     public WishlistItemId getId() {

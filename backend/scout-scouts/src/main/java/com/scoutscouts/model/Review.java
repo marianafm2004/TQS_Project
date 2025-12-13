@@ -36,6 +36,7 @@ public class Review {
     private Instant createdAt = Instant.now();
 
     public Review() {
+        // Required by JPA
     }
 
     // --- GETTERS E SETTERS ---

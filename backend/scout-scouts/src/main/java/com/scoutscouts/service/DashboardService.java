@@ -13,9 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDate;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional(readOnly = true)
@@ -59,7 +57,7 @@ public class DashboardService {
         List<BigDecimal> allUserRatings = userRepo.findAll().stream()
             .map(AppUser::getAvgRating)
             .filter(r -> r != null && r.compareTo(BigDecimal.ZERO) > 0)
-            .collect(Collectors.toList());
+            .toList();
 
         BigDecimal sumRatings = allUserRatings.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal avgRatingPlatform = BigDecimal.ZERO;

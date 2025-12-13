@@ -22,11 +22,6 @@ public class ItemDtos {
             List<String> imageUrls,
             List<AvailabilityPeriod> availabilityPeriods
     ) {
-        // REMOVA COMPLETAMENTE este construtor personalizado ↓
-        // public ItemRequest(String string, String string2, Long id, String string3, String string4,
-        //         BigDecimal bigDecimal, ItemStatus available, boolean b, List<String> of, List<AvailabilityPeriod> of2) {
-        //     //TODO Auto-generated constructor stub
-        // }
         
         // Se quiser validações, use construtor compacto:
         public ItemRequest {

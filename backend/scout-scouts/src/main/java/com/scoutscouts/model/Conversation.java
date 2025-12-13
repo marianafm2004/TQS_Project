@@ -38,6 +38,7 @@ public class Conversation {
     private String lastMessagePreview;
 
     public Conversation() {
+        // Required by JPA
     }
 
     // Getters and setters

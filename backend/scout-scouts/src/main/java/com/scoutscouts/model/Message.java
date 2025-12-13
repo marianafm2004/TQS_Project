@@ -32,6 +32,7 @@ public class Message {
     private Instant readAt;
 
     public Message() {
+        // Required by JPA
     }
 
     // Getters and setters

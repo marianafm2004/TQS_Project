@@ -8,7 +8,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -63,6 +62,6 @@ public class WishlistService {
     public List<String> getWishlistItemIdsByRenter(Long renterId) {
         return wishlistRepository.findByIdRenterId(renterId).stream()
                 .map(item -> item.getItem().getId().toString())
-                .collect(Collectors.toList());
+                .toList();
     }
 }

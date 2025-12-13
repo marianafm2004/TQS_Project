@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -50,7 +49,7 @@ public class MessagingService {
                 c.getLastMessageAt(),
                 unread
             );
-        }).collect(Collectors.toList());
+        }).toList();
     }
 
     public List<MessageDetail> getMessages(Long userId, Long conversationId) {
@@ -79,7 +78,7 @@ public class MessagingService {
                         m.getSentAt(),
                         m.isRead()
                 ))
-                .collect(Collectors.toList());
+                .toList();
     }
 
     public MessageDetail sendMessage(Long senderId, SendMessageRequest req) {

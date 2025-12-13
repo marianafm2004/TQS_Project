@@ -11,14 +11,12 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional(readOnly = true)
 public class SearchServiceImpl implements SearchServiceInterface {
 
     private final ItemRepository itemRepo;
-    private final CategoryRepository categoryRepo;
     private final ItemImageRepository imageRepo;
     private final ItemAvailabilityRepository availabilityRepo;
 
@@ -27,7 +25,6 @@ public class SearchServiceImpl implements SearchServiceInterface {
                             ItemImageRepository imageRepo,
                             ItemAvailabilityRepository availabilityRepo) {
         this.itemRepo = itemRepo;
-        this.categoryRepo = categoryRepo;
         this.imageRepo = imageRepo;
         this.availabilityRepo = availabilityRepo;
     }
@@ -46,7 +43,7 @@ public class SearchServiceImpl implements SearchServiceInterface {
                 .filter(item -> filterBySearchTerm(item, filters.searchTerm()))
                 .sorted(Comparator.comparing(Item::getCreatedAt).reversed())
                 .map(this::toItemSummary)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
@@ -63,7 +60,7 @@ public class SearchServiceImpl implements SearchServiceInterface {
                 })
                 .limit(Math.min(limit, 50))
                 .map(this::toItemSummary)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
@@ -74,7 +71,7 @@ public class SearchServiceImpl implements SearchServiceInterface {
                 .sorted(Comparator.comparing(Item::getCreatedAt).reversed())
                 .limit(Math.min(limit, 100))
                 .map(this::toItemSummary)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
@@ -86,7 +83,7 @@ public class SearchServiceImpl implements SearchServiceInterface {
                 .filter(Item::isVisible)
                 .sorted(Comparator.comparing(Item::getCreatedAt).reversed())
                 .map(this::toItemSummary)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
@@ -102,7 +99,7 @@ public class SearchServiceImpl implements SearchServiceInterface {
                 .filter(Item::isVisible)
                 .sorted(Comparator.comparing(Item::getCreatedAt).reversed())
                 .map(this::toItemSummary)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     // Private helper methods for filtering
@@ -122,9 +119,7 @@ public class SearchServiceImpl implements SearchServiceInterface {
         if (price == null) return false;
         
         if (minPrice != null && price.compareTo(minPrice) < 0) return false;
-        if (maxPrice != null && price.compareTo(maxPrice) > 0) return false;
-        
-        return true;
+        return maxPrice == null || price.compareTo(maxPrice) <= 0;
     }
 
     private boolean filterByAvailability(Item item, LocalDate startDate, LocalDate endDate) {

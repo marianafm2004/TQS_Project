@@ -11,7 +11,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpStatus;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -26,6 +25,8 @@ public class AvailabilityController {
     private final RentalRepository rentalRepo;
     private final AuthService authService;
 
+    private static final String itemNotFound = "Item not found";
+
     public AvailabilityController(ItemRepository itemRepo,
                                  ItemAvailabilityRepository availabilityRepo,
                                  RentalRepository rentalRepo,
@@ -38,7 +39,7 @@ public class AvailabilityController {
 
     @GetMapping
     public ResponseEntity<List<Map<String, Object>>> getAvailability(@PathVariable Long itemId) {
-        Item item = itemRepo.findById(itemId).orElseThrow(() -> new IllegalArgumentException("Item not found"));
+        Item item = itemRepo.findById(itemId).orElseThrow(() -> new IllegalArgumentException(itemNotFound));
         List<ItemAvailability> availabilities = availabilityRepo.findByItemAndStatus(item, AvailabilityStatus.AVAILABLE);
         
         return ResponseEntity.ok(availabilities.stream().map(ia -> {
@@ -47,7 +48,7 @@ public class AvailabilityController {
             map.put("startDate", ia.getStartDate());
             map.put("endDate", ia.getEndDate());
             return map;
-        }).collect(Collectors.toList()));
+        }).toList());
     }
 
     // --- ADICIONAR (Merge Inteligente) ---
@@ -57,7 +58,7 @@ public class AvailabilityController {
             @RequestBody List<AvailabilityPeriod> periods,
             @RequestHeader("X-User-Id") Long userId) {
         
-        Item item = itemRepo.findById(itemId).orElseThrow(() -> new IllegalArgumentException("Item not found"));
+        Item item = itemRepo.findById(itemId).orElseThrow(() -> new IllegalArgumentException(itemNotFound));
         AppUser owner = authService.getUserOrThrow(userId);
         if (!item.getOwner().getId().equals(owner.getId())) throw new IllegalStateException("Not your item");
         
@@ -87,13 +88,13 @@ public class AvailabilityController {
 
     // --- REMOVER (Corte Inteligente + Segurança) ---
     @DeleteMapping("/dates")
-    public ResponseEntity<?> removeDates(
+    public ResponseEntity<Object> removeDates(
             @PathVariable Long itemId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
             @RequestHeader("X-User-Id") Long userId) {
         
-        Item item = itemRepo.findById(itemId).orElseThrow(() -> new IllegalArgumentException("Item not found"));
+        Item item = itemRepo.findById(itemId).orElseThrow(() -> new IllegalArgumentException(itemNotFound));
         if (!item.getOwner().getId().equals(userId)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         
         // 1. SEGURANÇA: Verificar se há alugueres no intervalo a remover

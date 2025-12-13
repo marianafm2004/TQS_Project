@@ -17,6 +17,7 @@ public class Category {
     private String slug;
 
     public Category() {
+        // Required by JPA
     }
 
     public Long getId() {

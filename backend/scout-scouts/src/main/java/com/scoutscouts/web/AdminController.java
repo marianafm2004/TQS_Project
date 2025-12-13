@@ -24,7 +24,6 @@ import java.util.List;
 @CrossOrigin(origins = "*")
 public class AdminController {
 
-    private final AppUserRepository userRepo;
     private final AuthService authService;
     private final DashboardService dashboardService;
     private final UserService userService;
@@ -34,7 +33,6 @@ public class AdminController {
     public AdminController(AppUserRepository userRepo, AuthService authService,
                            DashboardService dashboardService, UserService userService,
                            ItemService itemService, RentalService rentalService) { 
-        this.userRepo = userRepo;
         this.authService = authService;
         this.dashboardService = dashboardService;
         this.userService = userService;

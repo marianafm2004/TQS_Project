@@ -33,6 +33,9 @@ class WishlistControllerIntegrationTest {
     private final Long renterId = 10L;
     private final Long itemId = 100L;
 
+    
+    // EPIC5 -> Wishlist (KAN 125)
+
     @Test
     void getWishlist_ShouldReturnList_WhenExists() throws Exception {
         when(wishlistService.getWishlistItemIdsByRenter(renterId))
@@ -46,20 +49,17 @@ class WishlistControllerIntegrationTest {
 
     @Test
     void addItem_ShouldReturn201_WhenSuccess() throws Exception {
-        // O serviço retorna void (sucesso), controller deve retornar 201
         mockMvc.perform(post("/api/wishlist/{renterId}/{itemId}", renterId, itemId))
                 .andExpect(status().isCreated());
     }
 
     @Test
     void addItem_ShouldReturn500_WhenUserOrItemNotFound() throws Exception {
-        // CORREÇÃO: O serviço lança RuntimeException, que resulta em erro 500 no Spring Boot por defeito.
-        // Como não podemos alterar o backend para tratar a exceção, o teste deve esperar 500.
         doThrow(new RuntimeException("Item not found"))
                 .when(wishlistService).addItemToWishlist(renterId, itemId);
 
         mockMvc.perform(post("/api/wishlist/{renterId}/{itemId}", renterId, itemId))
-                .andExpect(status().isInternalServerError()); // Mudado de isNotFound() para isInternalServerError()
+                .andExpect(status().isInternalServerError()); 
     }
 
     @Test
