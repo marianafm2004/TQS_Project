@@ -30,9 +30,9 @@ public class PaymentService {
         // 3. Simular sucesso (podes adicionar logica de falha aleatória para testes)
         if (logger.isInfoEnabled()) {
             // Verifica tamanho para evitar erro de IndexOutOfBounds
-            String last4 = (cleanCardNum != null && cleanCardNum.length() >= 4) 
-                    ? cleanCardNum.substring(cleanCardNum.length() - 4) 
-                    : "N/A";
+            String last4 = (cleanCardNum.length() >= 4) 
+                ? cleanCardNum.substring(cleanCardNum.length() - 4) 
+                : "N/A";
 
             logger.info("Processing payment of €{} for card ending in {}", amount, last4);
         }
