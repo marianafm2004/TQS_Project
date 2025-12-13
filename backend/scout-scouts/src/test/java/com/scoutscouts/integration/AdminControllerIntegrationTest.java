@@ -3,7 +3,6 @@ package com.scoutscouts.integration;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.scoutscouts.model.AppUser;
 import com.scoutscouts.model.UserRole;
-import com.scoutscouts.repository.AppUserRepository;
 import com.scoutscouts.service.AuthService;
 import com.scoutscouts.service.DashboardService;
 import com.scoutscouts.service.UserService;
@@ -47,7 +46,6 @@ class AdminControllerIntegrationTest {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
-    @Autowired private AppUserRepository userRepo;
 
     @MockBean private UserService userService;
     @MockBean private AuthService authService;
@@ -304,5 +302,38 @@ class AdminControllerIntegrationTest {
                 .content(objectMapper.writeValueAsString(deactiveReq)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.active", is(false)));
+    }
+
+
+
+
+    // EPIC4 -> Admin monitor equipment listings (KNA-28)
+
+    @Test
+    void admin_CanMonitorListings_AndSeeContent() throws Exception {
+        // CORREÇÃO: Construtor alinhado com o teu Record ItemSummary
+        com.scoutscouts.web.dto.ItemDtos.ItemSummary summary = 
+            new com.scoutscouts.web.dto.ItemDtos.ItemSummary(
+                55L,                 // id
+                "Gun Replica",       // name (Conteúdo sensível para monitorizar)
+                "Weaponry",          // category
+                "Owner Name",        // ownerName
+                "Lisbon",            // location
+                java.math.BigDecimal.TEN, // pricePerDay
+                0.0,                 // avgRating
+                0,                   // ratingCount
+                null,                // status (Podes passar null ou ItemStatus.ACTIVE)
+                "image.jpg",         // mainImageUrl
+                true                 // isAvailable
+            );
+        
+        when(itemService.getAllItemsForAdmin(admin.getId()))
+            .thenReturn(java.util.List.of(summary));
+
+        mockMvc.perform(get("/api/admin/items")
+                .header("X-User-Id", admin.getId()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].name", is("Gun Replica")))
+            .andExpect(jsonPath("$[0].category", is("Weaponry")));
     }
 }
