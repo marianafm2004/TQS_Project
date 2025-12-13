@@ -16,7 +16,7 @@ public class ItemVersionService {
     private final ItemRepository itemRepo;
     private final AuthService authService;
 
-    private static final String itemNotFound = "Item not found";
+    private static final String ITEM_NOT_FOUND = "Item not found";
 
     public ItemVersionService(ItemVersionRepository versionRepo,
                              ItemRepository itemRepo,
@@ -48,21 +48,21 @@ public class ItemVersionService {
 
     public void saveEditVersion(Long itemId, Long editorId) {
         Item item = itemRepo.findById(itemId)
-                .orElseThrow(() -> new IllegalArgumentException(itemNotFound));
+                .orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
         
         saveVersion(item, "EDIT", editorId);
     }
 
     public void saveDeleteVersion(Long itemId, Long deleterId) {
         Item item = itemRepo.findById(itemId)
-                .orElseThrow(() -> new IllegalArgumentException(itemNotFound));
+                .orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
         
         saveVersion(item, "DELETE", deleterId);
     }
 
     public void saveCreateVersion(Long itemId, Long creatorId) {
         Item item = itemRepo.findById(itemId)
-                .orElseThrow(() -> new IllegalArgumentException(itemNotFound));
+                .orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
         
         saveVersion(item, "CREATE", creatorId);
     }

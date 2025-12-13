@@ -25,7 +25,7 @@ public class AvailabilityController {
     private final RentalRepository rentalRepo;
     private final AuthService authService;
 
-    private static final String itemNotFound = "Item not found";
+    private static final String ITEM_NOT_FOUND = "Item not found";
 
     public AvailabilityController(ItemRepository itemRepo,
                                  ItemAvailabilityRepository availabilityRepo,
@@ -39,7 +39,7 @@ public class AvailabilityController {
 
     @GetMapping
     public ResponseEntity<List<Map<String, Object>>> getAvailability(@PathVariable Long itemId) {
-        Item item = itemRepo.findById(itemId).orElseThrow(() -> new IllegalArgumentException(itemNotFound));
+        Item item = itemRepo.findById(itemId).orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
         List<ItemAvailability> availabilities = availabilityRepo.findByItemAndStatus(item, AvailabilityStatus.AVAILABLE);
         
         return ResponseEntity.ok(availabilities.stream().map(ia -> {
@@ -58,7 +58,7 @@ public class AvailabilityController {
             @RequestBody List<AvailabilityPeriod> periods,
             @RequestHeader("X-User-Id") Long userId) {
         
-        Item item = itemRepo.findById(itemId).orElseThrow(() -> new IllegalArgumentException(itemNotFound));
+        Item item = itemRepo.findById(itemId).orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
         AppUser owner = authService.getUserOrThrow(userId);
         if (!item.getOwner().getId().equals(owner.getId())) throw new IllegalStateException("Not your item");
         
@@ -94,7 +94,7 @@ public class AvailabilityController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
             @RequestHeader("X-User-Id") Long userId) {
         
-        Item item = itemRepo.findById(itemId).orElseThrow(() -> new IllegalArgumentException(itemNotFound));
+        Item item = itemRepo.findById(itemId).orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
         if (!item.getOwner().getId().equals(userId)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         
         // 1. SEGURANÇA: Verificar se há alugueres no intervalo a remover

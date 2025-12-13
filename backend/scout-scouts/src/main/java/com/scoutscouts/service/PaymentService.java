@@ -2,12 +2,14 @@ package com.scoutscouts.service;
 
 import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
-import java.util.logging.Logger;
+
+import org.slf4j.Logger;         
+import org.slf4j.LoggerFactory;
 
 @Service
 public class PaymentService {
 
-    Logger logger = Logger.getLogger(getClass().getName());
+    private static final Logger logger = LoggerFactory.getLogger(SearchService.class);
 
     // Simula o processamento de pagamento
     public boolean processPayment(String cardNumber, String expiryDate, String cvc, BigDecimal amount) {
@@ -26,9 +28,7 @@ public class PaymentService {
         }
 
         // 3. Simular sucesso (podes adicionar logica de falha aleatória para testes)
-        logger.info("Processing payment of €" + amount + " for card ending in " + 
-                           cleanCardNum.substring(cleanCardNum.length() - 4));
-        
+        logger.info("Processing payment of €{} for card ending in {}", amount, cleanCardNum.substring(cleanCardNum.length() - 4));
         return true; // Pagamento aceite
     }
 }

@@ -10,7 +10,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
-import java.util.logging.Logger;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
 @Transactional
@@ -23,9 +25,9 @@ public class ItemService {
     private final ItemVersionRepository versionRepo;
     private final AuthService authService;
 
-    private static final String itemNotFound = "Item not found";
-    private static final String categoryNotFound = "Category not found";
-    Logger logger = Logger.getLogger(getClass().getName());
+    private static final String ITEM_NOT_FOUND = "Item not found";
+    private static final String CATEGORY_NOT_FOUND = "Category not found";
+    private static final Logger logger = LoggerFactory.getLogger(SearchService.class);
 
     public ItemService(ItemRepository itemRepo,
                        CategoryRepository categoryRepo,
@@ -43,7 +45,7 @@ public class ItemService {
 
     public ItemDetails getItem(Long id) {
         Item item = itemRepo.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException(itemNotFound));
+                .orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
         
         List<ItemImage> images = itemImageRepo.findByItemOrderBySortOrderAsc(item);
         List<String> imageUrls = images.stream()
@@ -70,7 +72,7 @@ public class ItemService {
 
     public List<ItemSummary> listByOwner(Long ownerId) {
         logger.info("===== LIST BY OWNER =====");
-        logger.info("Owner ID: " + ownerId);
+        logger.info("Owner ID: {}", ownerId);
         
         try {
             AppUser owner = authService.getUserOrThrow(ownerId);
@@ -78,13 +80,11 @@ public class ItemService {
             logger.info("Owner role: " + owner.getRole());
             logger.info("Owner active: " + owner.isActive());
         } catch (Exception e) {
-            logger.severe("ERROR getting owner: " + e.getMessage());
-            e.printStackTrace();
-            throw e;
+            throw new RuntimeException("Error processing operation", e);
         }
         
         List<Item> items = itemRepo.findByOwnerId(ownerId);
-        logger.info("Items in DB: " + items.size());
+        logger.info("Items in DB: {}", items.size());
         
         // FILTRAR APENAS ITEMS ATIVOS (não INACTIVE)
         return items.stream()
@@ -108,7 +108,7 @@ public class ItemService {
     }
     public ItemDetails createItem(Long ownerId, ItemRequest req) {
         logger.info("===== CREATE ITEM SERVICE =====");
-        logger.info("Owner ID: " + ownerId);
+        logger.info("Owner ID: {}", ownerId);
         logger.info("Item name: " + req.name());
         
         // DECLARAR owner FORA DO TRY
@@ -120,9 +120,7 @@ public class ItemService {
             logger.info("Owner role: " + owner.getRole());
             logger.info("Owner active: " + owner.isActive());
         } catch (Exception e) {
-            logger.severe("ERROR getting owner: " + e.getMessage());
-            e.printStackTrace();
-            throw e;
+            throw new RuntimeException("ERROR getting owner", e);
         }
 
         // Validate required fields
@@ -140,7 +138,7 @@ public class ItemService {
         Category cat = null;
         if (req.categoryId() != null) {
             cat = categoryRepo.findById(req.categoryId())
-                    .orElseThrow(() -> new IllegalArgumentException(categoryNotFound));
+                    .orElseThrow(() -> new IllegalArgumentException(CATEGORY_NOT_FOUND));
         }
 
         // Create item - AGORA owner ESTÁ DISPONÍVEL AQUI
@@ -204,7 +202,7 @@ public class ItemService {
 
         if (req.categoryId() != null) {
             Category cat = categoryRepo.findById(req.categoryId())
-                    .orElseThrow(() -> new IllegalArgumentException(categoryNotFound));
+                    .orElseThrow(() -> new IllegalArgumentException(CATEGORY_NOT_FOUND));
             item.setCategory(cat);
         }
     }
@@ -231,7 +229,7 @@ public class ItemService {
         AppUser owner = authService.getUserOrThrow(ownerId);
 
         Item item = itemRepo.findById(itemId)
-                .orElseThrow(() -> new IllegalArgumentException(itemNotFound));
+                .orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
 
         if (!item.getOwner().getId().equals(owner.getId())) {
             throw new IllegalStateException("Not your item");
@@ -253,7 +251,7 @@ public class ItemService {
         }
 
         Item item = itemRepo.findById(itemId)
-                .orElseThrow(() -> new IllegalArgumentException(itemNotFound));
+                .orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
 
         // Delete related records first
         availabilityRepo.deleteByItem(item);
@@ -270,7 +268,7 @@ public class ItemService {
         AppUser owner = authService.getUserOrThrow(ownerId);
 
         Item item = itemRepo.findById(itemId)
-                .orElseThrow(() -> new IllegalArgumentException(itemNotFound));
+                .orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
 
         if (!item.getOwner().getId().equals(owner.getId())) {
             throw new IllegalStateException("Not your item");
@@ -294,7 +292,7 @@ public class ItemService {
 
     public List<ItemSummary> getItemsByOwnerAndCategory(Long ownerId, Long categoryId) {
         AppUser owner = authService.getUserOrThrow(ownerId);
-        categoryRepo.findById(categoryId).orElseThrow(() -> new IllegalArgumentException(categoryNotFound));
+        categoryRepo.findById(categoryId).orElseThrow(() -> new IllegalArgumentException(CATEGORY_NOT_FOUND));
         
         return itemRepo.findByOwner(owner).stream()
                 .filter(item -> item.getCategory() != null && item.getCategory().getId().equals(categoryId))
@@ -307,14 +305,14 @@ public class ItemService {
     public boolean isItemOwner(Long itemId, Long userId) {
         AppUser user = authService.getUserOrThrow(userId);
         Item item = itemRepo.findById(itemId)
-                .orElseThrow(() -> new IllegalArgumentException(itemNotFound));
+                .orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
         
         return item.getOwner().getId().equals(user.getId());
     }
 
     public String getItemStatus(Long itemId) {
         Item item = itemRepo.findById(itemId)
-                .orElseThrow(() -> new IllegalArgumentException(itemNotFound));
+                .orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
         
         return item.getStatus().name();
     }
@@ -322,7 +320,7 @@ public class ItemService {
     public void updateItemStatus(Long itemId, String status, Long userId) {
         AppUser user = authService.getUserOrThrow(userId);
         Item item = itemRepo.findById(itemId)
-                .orElseThrow(() -> new IllegalArgumentException(itemNotFound));
+                .orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
 
         // Check if user is owner or admin
         boolean isOwner = item.getOwner().getId().equals(user.getId());

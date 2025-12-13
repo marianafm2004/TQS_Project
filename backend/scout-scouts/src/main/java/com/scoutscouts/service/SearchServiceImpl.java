@@ -21,7 +21,6 @@ public class SearchServiceImpl implements SearchServiceInterface {
     private final ItemAvailabilityRepository availabilityRepo;
 
     public SearchServiceImpl(ItemRepository itemRepo,
-                            CategoryRepository categoryRepo,
                             ItemImageRepository imageRepo,
                             ItemAvailabilityRepository availabilityRepo) {
         this.itemRepo = itemRepo;

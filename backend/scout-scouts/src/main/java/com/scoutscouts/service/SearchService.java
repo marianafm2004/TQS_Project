@@ -20,7 +20,6 @@ public class SearchService {
     private final ItemAvailabilityRepository availabilityRepo;
 
     public SearchService(ItemRepository itemRepo,
-                        CategoryRepository categoryRepo,
                         ItemImageRepository imageRepo,
                         ItemAvailabilityRepository availabilityRepo) {
         this.itemRepo = itemRepo;

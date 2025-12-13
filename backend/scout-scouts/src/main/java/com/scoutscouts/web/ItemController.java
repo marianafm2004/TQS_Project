@@ -1,15 +1,18 @@
 package com.scoutscouts.web;
 
 import com.scoutscouts.service.ItemService;
+import com.scoutscouts.service.SearchService;
 import com.scoutscouts.service.SearchServiceInterface;
 import com.scoutscouts.web.dto.ItemDtos.ItemDetails;
 import com.scoutscouts.web.dto.ItemDtos.ItemRequest;
 import com.scoutscouts.web.dto.ItemDtos.ItemSummary;
+
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.logging.Logger;
+import org.slf4j.Logger;         
 
 @RestController
 @RequestMapping("/api")
@@ -18,8 +21,9 @@ public class ItemController {
 
     private final ItemService itemService;
     private final SearchServiceInterface searchService;
+    
+    private static final Logger logger = LoggerFactory.getLogger(SearchService.class);
 
-    Logger logger = Logger.getLogger(getClass().getName());
 
     public ItemController(ItemService itemService, SearchServiceInterface searchService) {
         this.itemService = itemService;
@@ -63,14 +67,14 @@ public class ItemController {
     @GetMapping("/my-items")
     public ResponseEntity<List<ItemSummary>> listMyItems(@RequestHeader("X-User-Id") Long userId) {
         logger.info("===== MY-ITEMS ENDPOINT CALLED =====");
-        logger.info("User ID from header: " + userId);
+        logger.info("User ID from header {}", userId);
         
         try {
             List<ItemSummary> items = itemService.listByOwner(userId);
-            logger.info("Items found: " + items.size());
+            logger.info("Items found: {}", items.size());
             return ResponseEntity.ok(items);
         } catch (Exception e) {
-            logger.severe("ERROR in my-items: " + e.getMessage());
+            logger.error("ERROR in my-items: {}", e.getMessage());
             e.printStackTrace();
             throw e;
         }
@@ -92,15 +96,15 @@ public class ItemController {
             @RequestBody ItemRequest request
     ) {
         logger.info("===== CREATE ITEM ENDPOINT CALLED =====");
-        logger.info("User ID from header: " + userId);
-        logger.info("Item name: " + request.name());
+        logger.info("User ID from header: {}", userId);
+        logger.info("Item name: {}", request.name());
         
         try {
             ItemDetails item = itemService.createItem(userId, request);
-            logger.info("Item created successfully with ID: " + item.id());
+            logger.info("Item created successfully with ID: {}", item.id());
             return ResponseEntity.ok(item);
         } catch (Exception e) {
-            logger.severe("ERROR creating item: " + e.getMessage());
+            logger.error("ERROR creating item: {}", e.getMessage());
             e.printStackTrace();
             throw e;
         }
