@@ -1,7 +1,6 @@
 package com.scoutscouts.web;
 
 import com.scoutscouts.service.ItemService;
-import com.scoutscouts.service.SearchService;
 import com.scoutscouts.service.SearchServiceInterface;
 import com.scoutscouts.web.dto.ItemDtos.ItemDetails;
 import com.scoutscouts.web.dto.ItemDtos.ItemRequest;
@@ -22,7 +21,7 @@ public class ItemController {
     private final ItemService itemService;
     private final SearchServiceInterface searchService;
     
-    private static final Logger logger = LoggerFactory.getLogger(SearchService.class);
+    private static final Logger logger = LoggerFactory.getLogger(ItemController.class);
 
 
     public ItemController(ItemService itemService, SearchServiceInterface searchService) {
@@ -74,9 +73,7 @@ public class ItemController {
             logger.info("Items found: {}", items.size());
             return ResponseEntity.ok(items);
         } catch (Exception e) {
-            logger.error("ERROR in my-items: {}", e.getMessage());
-            e.printStackTrace();
-            throw e;
+            throw new IllegalStateException("ERROR in my-items{}", e);
         }
     }
 
@@ -104,9 +101,7 @@ public class ItemController {
             logger.info("Item created successfully with ID: {}", item.id());
             return ResponseEntity.ok(item);
         } catch (Exception e) {
-            logger.error("ERROR creating item: {}", e.getMessage());
-            e.printStackTrace();
-            throw e;
+            throw new IllegalStateException("ERROR creating item {}", e);
         }
     }
 

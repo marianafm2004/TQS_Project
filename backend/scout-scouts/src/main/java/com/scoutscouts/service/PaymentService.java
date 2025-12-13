@@ -9,7 +9,7 @@ import org.slf4j.LoggerFactory;
 @Service
 public class PaymentService {
 
-    private static final Logger logger = LoggerFactory.getLogger(SearchService.class);
+    private static final Logger logger = LoggerFactory.getLogger(PaymentService.class);
 
     // Simula o processamento de pagamento
     public boolean processPayment(String cardNumber, String expiryDate, String cvc, BigDecimal amount) {
@@ -28,7 +28,14 @@ public class PaymentService {
         }
 
         // 3. Simular sucesso (podes adicionar logica de falha aleatória para testes)
-        logger.info("Processing payment of €{} for card ending in {}", amount, cleanCardNum.substring(cleanCardNum.length() - 4));
+        if (logger.isInfoEnabled()) {
+            // Verifica tamanho para evitar erro de IndexOutOfBounds
+            String last4 = (cleanCardNum != null && cleanCardNum.length() >= 4) 
+                    ? cleanCardNum.substring(cleanCardNum.length() - 4) 
+                    : "N/A";
+
+            logger.info("Processing payment of €{} for card ending in {}", amount, last4);
+        }
         return true; // Pagamento aceite
     }
 }

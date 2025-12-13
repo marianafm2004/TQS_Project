@@ -27,7 +27,7 @@ public class ItemService {
 
     private static final String ITEM_NOT_FOUND = "Item not found";
     private static final String CATEGORY_NOT_FOUND = "Category not found";
-    private static final Logger logger = LoggerFactory.getLogger(SearchService.class);
+    private static final Logger logger = LoggerFactory.getLogger(ItemService.class);
 
     public ItemService(ItemRepository itemRepo,
                        CategoryRepository categoryRepo,
@@ -76,11 +76,11 @@ public class ItemService {
         
         try {
             AppUser owner = authService.getUserOrThrow(ownerId);
-            logger.info("Owner found: " + owner.getFullName());
-            logger.info("Owner role: " + owner.getRole());
-            logger.info("Owner active: " + owner.isActive());
+            logger.info("Owner found: {}", owner.getFullName());
+            logger.info("Owner role: {}", owner.getRole());
+            logger.info("Owner active: {}", owner.isActive());
         } catch (Exception e) {
-            throw new RuntimeException("Error processing operation", e);
+            throw new IllegalStateException("ERROR processing operation {}", e);
         }
         
         List<Item> items = itemRepo.findByOwnerId(ownerId);
@@ -109,18 +109,18 @@ public class ItemService {
     public ItemDetails createItem(Long ownerId, ItemRequest req) {
         logger.info("===== CREATE ITEM SERVICE =====");
         logger.info("Owner ID: {}", ownerId);
-        logger.info("Item name: " + req.name());
+        logger.info("Item name: {}", req.name());
         
         // DECLARAR owner FORA DO TRY
         AppUser owner = null;
         
         try {
             owner = authService.getUserOrThrow(ownerId);
-            logger.info("Owner found: " + owner.getFullName());
-            logger.info("Owner role: " + owner.getRole());
-            logger.info("Owner active: " + owner.isActive());
+            logger.info("Owner found: {}", owner.getFullName());
+            logger.info("Owner role: {}", owner.getRole());
+            logger.info("Owner active: {}", owner.isActive());
         } catch (Exception e) {
-            throw new RuntimeException("ERROR getting owner", e);
+            throw new IllegalStateException("ERROR processing operation {}", e);
         }
 
         // Validate required fields
