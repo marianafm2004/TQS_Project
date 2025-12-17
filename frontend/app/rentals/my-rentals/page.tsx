@@ -408,7 +408,9 @@ export default function RenterBookingsPage() {
                     <div className="grid grid-cols-2 text-sm text-muted-foreground">
                         <p className="flex items-center gap-2"><Calendar size={16}/> Start Date: <span className="font-medium text-foreground">{new Date(rental.startDate).toLocaleDateString()}</span></p>
                         <p className="flex items-center gap-2"><Clock size={16}/> End Date: <span className="font-medium text-foreground">{new Date(rental.endDate).toLocaleDateString()}</span></p>
-                        <p className="flex items-center gap-2 mt-2 col-span-2 text-lg text-primary font-bold"><Euro size={18}/> Total: {rental.totalPrice.toFixed(2)}</p>
+                        <p className={`flex items-center gap-2 mt-2 col-span-2 text-lg font-bold ${rental.status === 'CANCELLED' ? 'text-muted-foreground line-through decoration-red-500/50' : 'text-primary'}`}>
+                            <Euro size={18}/> Total: {rental.totalPrice.toFixed(2)}
+                        </p>
                     </div>
                     
                     {/* REVIEW DISPLAY */}

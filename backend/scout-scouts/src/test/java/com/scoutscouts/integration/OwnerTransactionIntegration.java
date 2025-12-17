@@ -50,7 +50,7 @@ class OwnerTransactionIntegrationTest {
             BigDecimal.valueOf(20.00), 
             BigDecimal.valueOf(60.00), 
             RentalStatus.COMPLETED,    
-            null, null
+            null, null, null
         );
 
         when(rentalService.getRentalsByOwner(ownerId)).thenReturn(List.of(completedRental));

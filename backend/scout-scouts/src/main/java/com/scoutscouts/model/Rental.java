@@ -52,7 +52,7 @@ public class Rental {
     private List<String> ownerHandoverProofImages = new ArrayList<>();
 
     @Column(name = "pickup_instructions", columnDefinition = "text")
-    private String pickupInstructions; // Ex: "Cacifo 3, código 1234"
+    private String pickupInstructions; 
 
     // Fotos do Renter a devolver (Return)
     @ElementCollection
@@ -61,12 +61,12 @@ public class Rental {
     private List<String> renterReturnProofImages = new ArrayList<>();
 
     @Column(name = "return_notes", columnDefinition = "text")
-    private String returnNotes; // Ex: "Deixei na prateleira de cima"
+    private String returnNotes; 
 
     @Column(name = "renter_confirmed_condition")
-    private Boolean renterConfirmedCondition = false; // Renter aceitou estado? (Usar Boolean para evitar null pointers)
+    private Boolean renterConfirmedCondition = false; 
 
-    // --- TIMESTAMPS DE HISTÓRICO (NOVOS) ---
+    // --- TIMESTAMPS DE HISTÓRICO ---
     @Column(name = "dropped_off_at")
     private Instant droppedOffAt;
 
@@ -75,13 +75,23 @@ public class Rental {
 
     @Column(name = "returned_at")
     private Instant returnedAt;
-    // ---------------------------------------
+
+    // --- ESTES ERAM OS QUE FALTAVAM ---
+    @Column(name = "completed_at")
+    private Instant completedAt;
+
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+    // ---------------------------------
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt = Instant.now();
+
+    @Column(name = "cancelled_by_user_id")
+    private Long cancelledBy; // Guarda o ID de quem cancelou
 
     public Rental() {
         // Required by JPA
@@ -147,10 +157,21 @@ public class Rental {
     public Instant getReturnedAt() { return returnedAt; }
     public void setReturnedAt(Instant returnedAt) { this.returnedAt = returnedAt; }
 
+    // --- GETTERS E SETTERS DOS CAMPOS NOVOS ---
+    public Instant getCompletedAt() { return completedAt; }
+    public void setCompletedAt(Instant completedAt) { this.completedAt = completedAt; }
+
+    public Instant getCancelledAt() { return cancelledAt; }
+    public void setCancelledAt(Instant cancelledAt) { this.cancelledAt = cancelledAt; }
+    // ------------------------------------------
+
     // Getters/Setters de Sistema
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+
+    public Long getCancelledBy() { return cancelledBy; }
+    public void setCancelledBy(Long cancelledBy) { this.cancelledBy = cancelledBy; }
 }

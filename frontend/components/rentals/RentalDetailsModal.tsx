@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { X, Calendar, User, CreditCard, Package, Undo2, MapPin, Loader2, Clock, CheckCircle } from "lucide-react"
+import { X, Calendar, User, CreditCard, Package, Undo2, MapPin, Loader2, Clock, CheckCircle, XCircle, AlertCircle } from "lucide-react"
 import Image from "next/image"
 
 interface RentalDetailsModalProps {
@@ -31,46 +31,59 @@ export default function RentalDetailsModal({ rentalId, onClose }: RentalDetailsM
 
   if (!details && !loading) return null
 
-  // Helper to format timestamps to a readable date/time string
+  // Helper to format timestamps
   const formatTime = (isoString: string | undefined | null) => {
       if (!isoString) return null;
-      // Use client-side formatting (Portugal locale assumed)
       return new Date(isoString).toLocaleString('pt-PT', { 
           year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' 
       });
   }
 
-  // Define the stages for the timeline
+  // --- LÓGICA DA TIMELINE (CORRIGIDA) ---
+  const isCancelled = details?.status === 'CANCELLED';
+  const isCompleted = details?.status === 'COMPLETED';
+
   const timelineStages = [
       { 
           label: "Request Created", 
           time: details?.createdAt, 
           icon: Clock, 
-          color: 'text-gray-500' 
+          color: 'text-indigo-600',
+          // CORREÇÃO: Sempre ativo se o objeto details existe
+          isActive: true 
       },
       { 
           label: "Owner Dropped Off", 
           time: details?.droppedOffAt, 
           icon: MapPin, 
-          color: 'text-blue-600' 
+          color: 'text-blue-600',
+          // CORREÇÃO: Ativo se tiver data OU se o status já passou desta fase
+          isActive: !!details?.droppedOffAt || ['PickedUp', 'Active', 'Returned', 'Completed'].includes(details?.status) 
       },
       { 
           label: "Renter Picked Up", 
           time: details?.pickedUpAt, 
           icon: Package, 
-          color: 'text-green-600' 
+          color: 'text-green-600',
+           // CORREÇÃO: Ativo se tiver data OU se status avançado
+          isActive: !!details?.pickedUpAt || ['Active', 'Returned', 'Completed'].includes(details?.status)
       },
       { 
           label: "Renter Returned", 
           time: details?.returnedAt, 
           icon: Undo2, 
-          color: 'text-orange-600' 
+          color: 'text-orange-600',
+          isActive: !!details?.returnedAt || ['Completed'].includes(details?.status)
       },
       { 
-          label: "Rental Completed", 
-          time: details?.status === 'COMPLETED' ? details?.updatedAt : null, // Use updatedAt or final status date
-          icon: CheckCircle, 
-          color: 'text-gray-800' 
+          label: isCancelled ? "Rental Cancelled" : "Rental Completed", 
+          time: isCancelled 
+                ? (details?.cancelledAt || details?.updatedAt) 
+                : (isCompleted ? (details?.completedAt || details?.updatedAt) : null), 
+          icon: isCancelled ? XCircle : CheckCircle, 
+          color: isCancelled ? 'text-red-600' : 'text-emerald-700',
+          // CORREÇÃO: Usa diretamente a variável boleana calculada em cima
+          isActive: isCancelled || isCompleted
       },
   ];
 
@@ -84,7 +97,16 @@ export default function RentalDetailsModal({ rentalId, onClose }: RentalDetailsM
             <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
               Rental #{rentalId}
             </h2>
-            <p className="text-muted-foreground text-sm mt-1">Status: <span className="font-bold text-primary uppercase">{details?.status}</span></p>
+            <div className="flex items-center gap-2 mt-1">
+                <span className="text-muted-foreground text-sm">Status:</span>
+                <span className={`font-bold uppercase px-2 py-0.5 rounded text-xs border ${
+                    isCancelled ? 'bg-red-50 text-red-600 border-red-200' : 
+                    isCompleted ? 'bg-green-50 text-green-600 border-green-200' :
+                    'bg-muted text-foreground border-border'
+                }`}>
+                    {details?.status}
+                </span>
+            </div>
           </div>
           <button onClick={onClose} className="p-2 hover:bg-muted rounded-full transition-colors"><X size={20}/></button>
         </div>
@@ -94,7 +116,7 @@ export default function RentalDetailsModal({ rentalId, onClose }: RentalDetailsM
              <div className="flex justify-center py-10"><Loader2 className="animate-spin text-primary w-8 h-8"/></div>
           ) : (
             <>
-              {/* --- NEW: CUSTODY TIMELINE --- */}
+              {/* --- CUSTODY TIMELINE --- */}
               <div className="space-y-4">
                   <h3 className="text-sm font-bold text-muted-foreground uppercase flex items-center gap-2">
                     <Clock size={14}/> Custody Timeline
@@ -104,24 +126,37 @@ export default function RentalDetailsModal({ rentalId, onClose }: RentalDetailsM
                       
                       {timelineStages.map((stage, index) => {
                           const time = stage.time;
-                          const isActive = !!time;
-                          
+                          // AQUI ESTA O TRUQUE: Usamos a lógica explicita do estágio
+                          const isActive = stage.isActive; 
+                          const isCancellationStep = stage.label === "Rental Cancelled";
+
                           return (
                               <div key={index} className="flex gap-4 mb-4 relative items-start">
                                   {/* DOT */}
-                                  <div className={`w-3 h-3 rounded-full absolute -left-1.5 mt-1.5 ${isActive ? 'bg-primary border-4 border-white shadow-md' : 'bg-gray-300'}`}></div>
+                                  <div className={`w-3 h-3 rounded-full absolute -left-1.5 mt-1.5 
+                                      ${isActive 
+                                          ? (isCancellationStep ? 'bg-red-500 border-4 border-white shadow-md' : 'bg-primary border-4 border-white shadow-md') 
+                                          : 'bg-gray-300'
+                                      }`}>
+                                  </div>
                                   
                                   {/* ICON & TEXT */}
                                   <div className="ml-4 pt-1">
                                       <div className="flex items-center gap-2">
-                                          <stage.icon size={16} className={stage.color} />
-                                          <p className={`font-medium text-sm ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>{stage.label}</p>
+                                          <stage.icon size={16} className={isActive ? stage.color : 'text-gray-300'} />
+                                          <p className={`font-medium text-sm ${isActive ? (isCancellationStep ? 'text-red-600' : 'text-foreground') : 'text-muted-foreground'}`}>
+                                              {stage.label}
+                                          </p>
                                       </div>
                                       
+                                      {/* DATA ou MENSAGEM */}
                                       {time ? (
                                           <p className="text-xs text-muted-foreground">{formatTime(time)}</p>
                                       ) : (
-                                          <p className="text-xs text-muted-foreground italic">Pending action...</p>
+                                          <p className="text-xs text-muted-foreground italic opacity-50">
+                                              {/* Se estiver Ativo mas sem Data (culpa do backend), mostramos "-" em vez de pending */}
+                                              {isActive ? (isCancelled ? 'Skipped' : '-') : 'Pending action...'}
+                                          </p>
                                       )}
                                   </div>
                               </div>
@@ -129,12 +164,26 @@ export default function RentalDetailsModal({ rentalId, onClose }: RentalDetailsM
                       })}
                   </div>
               </div>
+
+              {/* --- Cancelled Warning --- */}
+              {isCancelled && (
+                    <div className="mt-4 bg-red-50 border border-red-100 p-4 rounded-lg flex items-start gap-3 animate-in slide-in-from-left-2">
+                        <AlertCircle className="text-red-600 shrink-0 mt-0.5" size={18} />
+                        <div>
+                            <p className="text-sm font-bold text-red-800">Rental was cancelled</p>
+                            <p className="text-xs text-red-600 mt-1">
+                                This rental process was terminated before completion. 
+                                {details.cancelledBy ? ` Cancelled by user ID: ${details.cancelledBy}` : ''}
+                            </p>
+                        </div>
+                    </div>
+              )}
               
               <div className="border-t border-border pt-6 space-y-8">
                 
                 {/* Item & Renter Info */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div classNamespace-y-3>
+                  <div className="space-y-3">
                       <h3 className="text-sm font-bold text-muted-foreground uppercase flex items-center gap-2"><Package size={14}/> Item Details</h3>
                       <div className="bg-muted/30 p-3 rounded-lg border border-border">
                           <p className="font-bold text-foreground">{details.itemName}</p>
@@ -154,12 +203,13 @@ export default function RentalDetailsModal({ rentalId, onClose }: RentalDetailsM
                 <div className="grid grid-cols-2 gap-4 border-b border-border pb-4">
                    <div>
                       <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1"><Calendar size={12}/> Dates Reserved</p>
-                      <p className="font-medium text-foreground">{details.startDate} <span className="text-muted-foreground">to</span> {details.endDate}</p>
-                      <p className="text-xs text-muted-foreground mt-1">({details.daysRented} days)</p>
+                      <p className="font-medium text-foreground">{formatTime(details.startDate)} <span className="text-muted-foreground">to</span> {formatTime(details.endDate)}</p>
                    </div>
                    <div className="text-right">
                       <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1 justify-end"><CreditCard size={12}/> Total Price</p>
-                      <p className="text-2xl font-bold text-primary">€{details.totalPrice?.toFixed(2)}</p>
+                      <p className={`text-2xl font-bold ${isCancelled ? 'text-muted-foreground line-through decoration-red-500/50' : 'text-primary'}`}>
+                        €{details.totalPrice?.toFixed(2)}
+                      </p>
                    </div>
                 </div>
 

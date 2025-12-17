@@ -5,14 +5,21 @@ import com.scoutscouts.repository.ItemRepository;
 import com.scoutscouts.repository.RentalRepository;
 import com.scoutscouts.repository.ItemAvailabilityRepository;
 import com.scoutscouts.web.dto.RentalDtos.*;
+
+import jakarta.persistence.EntityNotFoundException;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
+import java.time.Instant; // Importante para as datas
 
 @Service
 @Transactional
@@ -26,6 +33,8 @@ public class RentalService {
 
     private static final String ITEM_NOT_FOUND = "Item not found";
     private static final String RENTAL_NOT_FOUND = "Rental not found";
+    private static final Logger logger = LoggerFactory.getLogger(RentalService.class);
+    
 
     public RentalService(RentalRepository rentalRepo, 
                          ItemRepository itemRepo, 
@@ -80,7 +89,9 @@ public class RentalService {
         // Instant Booking: Immediately CONFIRMED
         rental.setStatus(RentalStatus.CONFIRMED);
         
-        rentalRepo.save(rental);
+        // As datas createdAt/updatedAt são geradas automaticamente pelo JPA (@CreationTimestamp),
+        // mas o objeto rental em memória ainda não as tem até ao save e flush.
+        rental = rentalRepo.save(rental);
 
         rejectOverlappingPendings(rental);
 
@@ -97,6 +108,8 @@ public class RentalService {
 
         if (rental.getStatus() == RentalStatus.CONFIRMED && !decision.approve()) {
              rental.setStatus(RentalStatus.CANCELLED);
+             rental.setCancelledAt(Instant.now()); // Set timestamp
+             rental.setCancelledBy(userId);
              rentalRepo.save(rental);
              return toDetails(rental);
         }
@@ -108,6 +121,8 @@ public class RentalService {
                 rejectOverlappingPendings(rental);
             } else {
                 rental.setStatus(RentalStatus.CANCELLED);
+                rental.setCancelledAt(Instant.now()); // Set timestamp
+                rental.setCancelledBy(userId);
             }
             rentalRepo.save(rental);
         }
@@ -136,7 +151,7 @@ public class RentalService {
         rental.setOwnerHandoverProofImages(req.proofImageUrls());
         rental.setPickupInstructions(req.pickupInstructions());
         rental.setStatus(RentalStatus.READY_FOR_PICKUP);
-        rental.setDroppedOffAt(java.time.Instant.now());
+        rental.setDroppedOffAt(Instant.now());
 
         rentalRepo.save(rental);
         return toDetails(rental);
@@ -157,7 +172,7 @@ public class RentalService {
         if (req.confirmCondition()) {
             rental.setRenterConfirmedCondition(true);
             rental.setStatus(RentalStatus.ACTIVE);
-            rental.setPickedUpAt(java.time.Instant.now());
+            rental.setPickedUpAt(Instant.now());
         } else {
             rental.setRenterConfirmedCondition(false);
             rental.setStatus(RentalStatus.DISPUTED);
@@ -186,7 +201,7 @@ public class RentalService {
         rental.setRenterReturnProofImages(req.proofImageUrls());
         rental.setReturnNotes(req.returnNotes());
         rental.setStatus(RentalStatus.RETURNED);
-        rental.setReturnedAt(java.time.Instant.now());
+        rental.setReturnedAt(Instant.now());
 
         rentalRepo.save(rental);
         return toDetails(rental);
@@ -204,8 +219,9 @@ public class RentalService {
             throw new IllegalStateException("Rental must be RETURNED before completion.");
         }
         
-        // 1. Update Status
+        // 1. Update Status & Timestamp
         rental.setStatus(RentalStatus.COMPLETED);
+        rental.setCompletedAt(Instant.now()); // Set timestamp
         rentalRepo.save(rental);
         
         // 2. Increment Total Rentals Counter on Item
@@ -218,7 +234,6 @@ public class RentalService {
 
     // --- HELPERS & QUERIES ---
 
-    // Optimized method for Dashboard "Active Bookings"
     public List<RentalSummary> getActiveRentalsByOwner(Long ownerId) {
         AppUser owner = authService.getUserOrThrow(ownerId);
         
@@ -229,7 +244,6 @@ public class RentalService {
             RentalStatus.RETURNED
         );
         
-        // Note: Requires method findByOwnerAndStatusIn in RentalRepository
         return rentalRepo.findByOwnerAndStatusIn(owner, activeStatuses).stream()
                 .sorted(Comparator.comparing(Rental::getStartDate))
                 .map(this::toSummary)
@@ -246,30 +260,20 @@ public class RentalService {
             if (other.getId().equals(approvedRental.getId())) continue;
             if (other.getStatus() == RentalStatus.PENDING) {
                 other.setStatus(RentalStatus.CANCELLED);
+                other.setCancelledAt(Instant.now()); // Timestamp
+                other.setCancelledBy(approvedRental.getOwner().getId()); // Sistema ou Owner cancelou indiretamente
                 rentalRepo.save(other);
             }
         }
     }
 
     private void checkItemAvailability(Item item, LocalDate startDate, LocalDate endDate) {
-        
-        // NOVO PARADIGMA: O item está SEMPRE disponível, a menos que BLOCKED ou já alugado.
-        
-        // 1. Verificar bloqueios explícitos do Owner (BLOCKED/UNAVAILABLE)
-        // Usaremos ItemAvailability, mas procuraremos pelo status BLOCKED/UNAVAILABLE
-        // (Assumindo que o ItemAvailabilityRepository tem um findByItemAndStatus)
-        
         List<ItemAvailability> blockedPeriods = availabilityRepo.findConflictingPeriods(item, startDate, endDate);
         
-        // Como no nosso modelo ItemAvailability, BLOCKED/UNAVAILABLE são considerados 'conflict', 
-        // a lógica pode ser simplificada para procurar conflitos em geral.
-        // Se a query findConflictingPeriods já inclui BLOCKED:
         if (!blockedPeriods.isEmpty()) {
             throw new IllegalStateException("Item is manually blocked by the owner for these dates: " + startDate + " to " + endDate);
         }
         
-        // 2. Verificar outros alugueres já confirmados ou em curso
-        // Esta parte da lógica MANTÉM-SE, pois é uma regra de negócio irremovível.
         List<Rental> overlapRentals = rentalRepo.findByItemAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
                 item, endDate, startDate);
         
@@ -281,10 +285,6 @@ public class RentalService {
         if (hasConfirmedOverlap) {
             throw new IllegalStateException("Item is already booked by another user for these dates");
         }
-
-        // 3. REMOVIDA A VERIFICAÇÃO SE O OWNER MARCOU COMO 'AVAILABLE'. 
-        // A disponibilidade é assumida, a menos que BLOCKED.
-
     }
 
     public List<RentalSummary> getRentalsByRenter(Long renterId) {
@@ -307,16 +307,13 @@ public class RentalService {
         Rental rental = rentalRepo.findById(rentalId)
                 .orElseThrow(() -> new IllegalArgumentException(RENTAL_NOT_FOUND));
 
-        // Basic authorization check
         if (!rental.getRenter().getId().equals(userId) && !rental.getOwner().getId().equals(userId)) {
             throw new IllegalStateException("You are not authorized to access this rental");
         }
-                               
-        // Note: Admin check is typically handled in Controller, but can be added here if needed.
-        // For now, we assume controller validated if it wasn't one of these users.
 
         return toDetails(rental);
     }
+
     public List<RentalSummary> getActiveRentalsByItem(Long itemId) {
         Item item = itemRepo.findById(itemId)
                 .orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
@@ -327,24 +324,55 @@ public class RentalService {
             RentalStatus.ACTIVE
         );
         
-        // Note: Requer o método findByItemAndStatusIn no RentalRepository
         return rentalRepo.findByItemAndStatusIn(item, activeStatuses).stream()
                 .sorted(Comparator.comparing(Rental::getStartDate))
                 .map(this::toSummary)
                 .toList();
     }
-    // Dentro de RentalService.java
-
-// NOVO MÉTODO: Obtém todos os alugueres, independentemente do status
-public java.util.List<com.scoutscouts.web.dto.RentalDtos.RentalSummary> getAllRentalsByItem(Long itemId) {
-    com.scoutscouts.model.Item item = itemRepo.findById(itemId)
-            .orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
     
-    // Requer: List<Rental> findByItemOrderByCreatedAtDesc(Item item) no RentalRepository
-    return rentalRepo.findByItemOrderByCreatedAtDesc(item).stream()
-            .map(this::toSummary) // Reutiliza o método toSummary existente
-            .toList();
-}
+    @Transactional
+    public void cancelRental(Long rentalId, Long userId) {
+        Rental rental = rentalRepo.findById(rentalId)
+                .orElseThrow(() -> new EntityNotFoundException("Rental not found"));
+
+        if (!rental.getRenter().getId().equals(userId) && !rental.getItem().getOwner().getId().equals(userId)) {
+            throw new IllegalArgumentException("Não tens permissão para cancelar este aluguer.");
+        }
+
+        if (rental.getStatus() == RentalStatus.CANCELLED || rental.getStatus() == RentalStatus.COMPLETED) {
+            throw new IllegalArgumentException("Este aluguer já foi finalizado ou cancelado.");
+        }
+
+        if (rental.getStatus() == RentalStatus.CONFIRMED) {
+            LocalDateTime itemStartDate = rental.getStartDate().atStartOfDay();
+            LocalDateTime deadline = itemStartDate.minusHours(24);
+
+            if (LocalDateTime.now().isAfter(deadline)) {
+                throw new IllegalStateException("Já não é possível cancelar. O cancelamento só é permitido até 24 horas antes do início.");
+            }
+        }
+
+        if (rental.getStatus() == RentalStatus.CONFIRMED) {
+            logger.info("A processar reembolso para o Rental ID: {}", rentalId);
+        }
+
+        rental.setStatus(RentalStatus.CANCELLED);
+        rental.setCancelledAt(Instant.now()); 
+        rental.setCancelledBy(userId); 
+        
+        rentalRepo.save(rental);
+        logger.info("Rental {} cancelado pelo utilizador {}", rentalId, userId);
+    }
+
+    public java.util.List<com.scoutscouts.web.dto.RentalDtos.RentalSummary> getAllRentalsByItem(Long itemId) {
+        com.scoutscouts.model.Item item = itemRepo.findById(itemId)
+                .orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
+        
+        return rentalRepo.findByItemOrderByCreatedAtDesc(item).stream()
+                .map(this::toSummary)
+                .toList();
+    }
+
     private RentalSummary toSummary(Rental r) {
         return new RentalSummary(
             r.getId(),
@@ -353,15 +381,16 @@ public java.util.List<com.scoutscouts.web.dto.RentalDtos.RentalSummary> getAllRe
             r.getItem().getImageUrl(),
             r.getOwner().getId(),
             r.getOwner().getFullName(),
-            r.getRenter().getId(),     // ADDED
-            r.getRenter().getFullName(), // ADDED
+            r.getRenter().getId(),
+            r.getRenter().getFullName(),
             r.getStartDate(),
             r.getEndDate(),
             r.getDailyPrice(),
             r.getTotalPrice(),
             r.getStatus(),
             null,
-            null
+            null,
+            r.getCancelledBy()
         );
     }
 
@@ -391,13 +420,20 @@ public java.util.List<com.scoutscouts.web.dto.RentalDtos.RentalSummary> getAllRe
             r.getRenterReturnProofImages(),
             r.getReturnNotes(),
             r.isRenterConfirmedCondition(),
-            r.getDroppedOffAt(),   // ADDED TIMESTAMP
-            r.getPickedUpAt(),     // ADDED TIMESTAMP
-            r.getReturnedAt(),     // ADDED TIMESTAMP
-            null,
+            
+            r.getCreatedAt(),    
+            r.getUpdatedAt(),
+            r.getDroppedOffAt(),  
+            r.getPickedUpAt(),    
+            r.getReturnedAt(),    
+            r.getCompletedAt(),   
+            r.getCancelledAt(),   
+
+            null, 
             (int) days,
             r.getStatus() == RentalStatus.COMPLETED,
-            r.getStatus() == RentalStatus.PENDING || r.getStatus() == RentalStatus.CONFIRMED
+            r.getStatus() == RentalStatus.PENDING || r.getStatus() == RentalStatus.CONFIRMED,
+            r.getCancelledBy()
         );
     }
 }

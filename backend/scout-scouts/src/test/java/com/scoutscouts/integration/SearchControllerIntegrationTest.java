@@ -1,6 +1,5 @@
 package com.scoutscouts.integration;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.scoutscouts.model.*;
 import com.scoutscouts.repository.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,7 +30,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SearchControllerIntegrationTest {
 
     @Autowired private MockMvc mockMvc;
-    @Autowired private ObjectMapper objectMapper;
 
     @Autowired private AppUserRepository userRepo;
     @Autowired private CategoryRepository categoryRepo;

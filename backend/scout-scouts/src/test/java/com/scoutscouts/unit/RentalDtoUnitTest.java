@@ -55,7 +55,8 @@ class RentalDtoUnitTest {
             BigDecimal.valueOf(100.00), 
             RentalStatus.ACTIVE, 
             "Notas Renter", 
-            "Notas Owner"
+            "Notas Owner",
+            null
         );
 
         assertEquals(50L, summary.id());
@@ -111,7 +112,7 @@ class RentalDtoUnitTest {
             BigDecimal.TEN, 
             price, 
             RentalStatus.COMPLETED, 
-            null, null
+            null, null, null
         );
 
         assertEquals(new BigDecimal("199.99"), transaction.totalPrice());

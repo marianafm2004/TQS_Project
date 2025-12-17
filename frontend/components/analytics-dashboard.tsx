@@ -1,6 +1,6 @@
 "use client"
 
-import { BarChart3, Users, Package, ShoppingBag, Euro, AlertCircle, Star, Clock } from "lucide-react" // Adicionado Star e Clock
+import { BarChart3, Users, Package, ShoppingBag, Euro, AlertCircle, Clock, XCircle} from "lucide-react" // Adicionado Star e Clock
 
 // Interface alinhada com o DTO do Backend (AdminStats)
 interface AdminStats {
@@ -24,9 +24,19 @@ interface AnalyticsDashboardProps {
   averageRating?: number
   occupancyRate?: number
   itemPerformance?: any[]
+  pendingRequests?: number
+  cancellationRate?: number
 }
 
-export default function AnalyticsDashboard({ stats, isLoading, totalRevenue = 0, totalRentals = 0, averageRating = 0, occupancyRate = 0 }: AnalyticsDashboardProps) {
+export default function AnalyticsDashboard({ 
+  stats, 
+  isLoading, 
+  totalRevenue = 0, 
+  totalRentals = 0, 
+  occupancyRate = 0, 
+  pendingRequests = 0, 
+  cancellationRate = 0
+}: AnalyticsDashboardProps) {
   
   // Lógica para suportar tanto Admin como Owner (fallback)
   const isOwnerMode = !stats && totalRevenue !== undefined;
@@ -59,20 +69,29 @@ export default function AnalyticsDashboard({ stats, isLoading, totalRevenue = 0,
               bg: "bg-blue-500/10"
           },
           {
-              title: "Average Rating",
-              value: `${averageRating.toFixed(1)}★`,
-              subtext: "Average rating across all your items",
-              icon: Star,
-              color: "text-yellow-500",
-              bg: "bg-yellow-500/10"
-          },
-          {
               title: "Occupancy Rate",
               value: `${occupancyRate.toFixed(1)}%`,
               subtext: "Rate your items are booked",
               icon: Clock,
               color: "text-purple-500",
               bg: "bg-purple-500/10"
+          },
+          {
+              title: "Pending Requests",
+              value: pendingRequests,
+              subtext: "Actions awaiting approval",
+              icon: AlertCircle,
+              color: "text-yellow-500",
+              bg: "bg-yellow-500/10"
+          },
+          // CORRIGIDO: Vermelho e Icon de X
+          {
+              title: "Cancellation Rate",
+              value: `${cancellationRate.toFixed(1)}%`,
+              subtext: "Percentage of cancelled bookings",
+              icon: XCircle,
+              color: "text-red-500",
+              bg: "bg-red-500/10"
           }
       ];
 

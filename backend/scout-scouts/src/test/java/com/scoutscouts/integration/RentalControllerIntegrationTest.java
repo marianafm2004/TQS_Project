@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -51,6 +52,10 @@ class RentalControllerIntegrationTest {
             LocalDate.now().plusDays(1), 
             LocalDate.now().plusDays(3), 
             "notes", "card", "12/26", "123" 
+        );
+
+        when(rentalService.createRentalRequest(any(), any())).thenReturn(
+            createMockDetails(1L, RentalStatus.CONFIRMED)
         );
 
         mockMvc.perform(post(rentalEndpoint)
@@ -140,6 +145,7 @@ class RentalControllerIntegrationTest {
                     BigDecimal.TEN, 
                     RentalStatus.ACTIVE, 
                     null, 
+                    null,
                     null)
             )
         );
@@ -158,11 +164,7 @@ class RentalControllerIntegrationTest {
         Long ownerId = 10L;
 
         when(rentalService.completeRental(ownerId, rentalId)).thenReturn(
-            new com.scoutscouts.web.dto.RentalDtos.RentalDetails(
-                rentalId, 100L, "Item", "Desc", "img", ownerId, "Owner", "mail", "mail", 20L, "Renter",
-                LocalDate.now(), LocalDate.now(), BigDecimal.TEN, BigDecimal.TEN, 
-                RentalStatus.COMPLETED, null, null, null, null, null, null, true, null, null, null, null, 1, true, false
-            )
+            createMockDetails(rentalId, RentalStatus.COMPLETED)
         );
 
         mockMvc.perform(post(rentalEndpoint + "/{id}/complete", rentalId)
@@ -177,11 +179,7 @@ class RentalControllerIntegrationTest {
         Long userId = 20L;
 
         when(rentalService.getRentalDetails(userId, rentalId)).thenReturn(
-            new com.scoutscouts.web.dto.RentalDtos.RentalDetails(
-                rentalId, 100L, "Item", "Desc", "img", 10L, "Owner", "mail", "mail", userId, "Renter",
-                LocalDate.now(), LocalDate.now(), BigDecimal.TEN, BigDecimal.TEN, 
-                RentalStatus.CONFIRMED, null, null, null, null, null, null, false, null, null, null, null, 1, false, true
-            )
+            createMockDetails(rentalId, RentalStatus.CONFIRMED)
         );
 
         mockMvc.perform(get(rentalEndpoint + "/{id}", rentalId)
@@ -215,6 +213,7 @@ class RentalControllerIntegrationTest {
                     BigDecimal.TEN, 
                     RentalStatus.PENDING, 
                     null, 
+                    null,
                     null)
             )
         );
@@ -240,11 +239,7 @@ class RentalControllerIntegrationTest {
             new com.scoutscouts.web.dto.RentalDtos.RentalDecision(true, "Ok", null);
 
         when(rentalService.processRentalDecision(any(), any(), any())).thenReturn(
-            new com.scoutscouts.web.dto.RentalDtos.RentalDetails(
-                rentalId, 100L, "Item", "Desc", "img", ownerId, "Owner", "mail", "mail", 20L, "Renter",
-                LocalDate.now(), LocalDate.now(), BigDecimal.TEN, BigDecimal.TEN, 
-                RentalStatus.CONFIRMED, null, null, null, null, null, null, false, null, null, null, null, 1, false, false
-            )
+            createMockDetails(rentalId, RentalStatus.CONFIRMED)
         );
 
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(rentalEndpoint + "/{id}/decision", rentalId)
@@ -264,11 +259,7 @@ class RentalControllerIntegrationTest {
             new com.scoutscouts.web.dto.RentalDtos.RentalDropOffRequest("Here", List.of("proof.jpg"));
 
         when(rentalService.processDropOff(any(), any(), any())).thenReturn(
-            new com.scoutscouts.web.dto.RentalDtos.RentalDetails(
-                rentalId, 100L, "Item", "Desc", "img", ownerId, "Owner", "mail", "mail", 20L, "Renter",
-                LocalDate.now(), LocalDate.now(), BigDecimal.TEN, BigDecimal.TEN, 
-                RentalStatus.READY_FOR_PICKUP, null, null, "Here", null, null, null, false, null, null, null, null, 1, false, false
-            )
+            createMockDetails(rentalId, RentalStatus.READY_FOR_PICKUP)
         );
 
         mockMvc.perform(post(rentalEndpoint + "/{id}/drop-off", rentalId)
@@ -288,11 +279,7 @@ class RentalControllerIntegrationTest {
             new com.scoutscouts.web.dto.RentalDtos.RentalPickupRequest(true, "Ok");
 
         when(rentalService.processPickup(any(), any(), any())).thenReturn(
-            new com.scoutscouts.web.dto.RentalDtos.RentalDetails(
-                rentalId, 100L, "Item", "Desc", "img", 10L, "Owner", "mail", "mail", renterId, "Renter",
-                LocalDate.now(), LocalDate.now(), BigDecimal.TEN, BigDecimal.TEN, 
-                RentalStatus.ACTIVE, null, null, null, null, null, null, true, null, java.time.Instant.now(), null, null, 1, false, false
-            )
+            createMockDetails(rentalId, RentalStatus.ACTIVE)
         );
 
         mockMvc.perform(post(rentalEndpoint + "/{id}/pickup", rentalId)
@@ -311,11 +298,7 @@ class RentalControllerIntegrationTest {
             new com.scoutscouts.web.dto.RentalDtos.RentalReturnRequest("Returned", List.of("proof.jpg"));
 
         when(rentalService.processReturn(any(), any(), any())).thenReturn(
-            new com.scoutscouts.web.dto.RentalDtos.RentalDetails(
-                rentalId, 100L, "Item", "Desc", "img", 10L, "Owner", "mail", "mail", renterId, "Renter",
-                LocalDate.now(), LocalDate.now(), BigDecimal.TEN, BigDecimal.TEN, 
-                RentalStatus.RETURNED, null, null, null, null, null, "Returned", true, null, null, java.time.Instant.now(), null, 1, false, false
-            )
+            createMockDetails(rentalId, RentalStatus.RETURNED)
         );
 
         mockMvc.perform(post(rentalEndpoint + "/{id}/return", rentalId)
@@ -361,7 +344,7 @@ class RentalControllerIntegrationTest {
             List.of(new RentalSummary(
                 1L, itemId, "Item", "img", ownerId, "Owner", 20L, "Renter", 
                 LocalDate.now(), LocalDate.now(), BigDecimal.TEN, BigDecimal.TEN, 
-                RentalStatus.ACTIVE, null, null
+                RentalStatus.ACTIVE, null, null, null
             ))
         );
 
@@ -370,5 +353,75 @@ class RentalControllerIntegrationTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$", hasSize(1)))
             .andExpect(jsonPath("$[0].status", is("ACTIVE")));
+    }
+
+
+
+
+    // Cancel rentals
+
+    @Test
+    void cancelRental_Returns200_WhenSuccessful() throws Exception {
+        Long rentalId = 1L;
+        Long userId = 20L; 
+
+        mockMvc.perform(post(rentalEndpoint + "/{id}/cancel", rentalId)
+                .header("X-User-Id", userId))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void cancelRental_Returns400_WhenTooLateToCancel() throws Exception {
+        Long rentalId = 1L;
+        Long userId = 20L;
+
+        doThrow(new IllegalStateException("Too late to cancel"))
+            .when(rentalService).cancelRental(rentalId, userId);
+
+        mockMvc.perform(post(rentalEndpoint + "/{id}/cancel", rentalId)
+                .header("X-User-Id", userId))
+            .andExpect(status().isBadRequest());
+    }
+
+
+
+    @Test
+    void cancelRental_Returns400_WhenUserNotAuthorized() throws Exception {
+        Long rentalId = 1L;
+        Long hackerId = 666L;
+
+        doThrow(new IllegalArgumentException("Not authorized"))
+            .when(rentalService).cancelRental(rentalId, hackerId);
+
+        mockMvc.perform(post(rentalEndpoint + "/{id}/cancel", rentalId)
+                .header("X-User-Id", hackerId))
+            .andExpect(status().isBadRequest());
+    }
+
+
+    @Test
+    void cancelRental_Returns400_WhenRentalAlreadyCompleted() throws Exception {
+        Long rentalId = 1L;
+        Long userId = 20L;
+
+        doThrow(new IllegalArgumentException("Already completed"))
+            .when(rentalService).cancelRental(rentalId, userId);
+
+        mockMvc.perform(post(rentalEndpoint + "/{id}/cancel", rentalId)
+                .header("X-User-Id", userId))
+            .andExpect(status().isBadRequest()); 
+    }
+
+
+
+    private com.scoutscouts.web.dto.RentalDtos.RentalDetails createMockDetails(Long id, RentalStatus status) {
+        return new com.scoutscouts.web.dto.RentalDtos.RentalDetails(
+            id, 100L, "Item", "Desc", "img", 10L, "Owner", "mail", "mail", 20L, "Renter",
+            LocalDate.now(), LocalDate.now(), BigDecimal.TEN, BigDecimal.TEN, 
+            status, null, null, "Here", null, null, null, false, 
+            // NOVOS CAMPOS PREENCHIDOS CORRETAMENTE:
+            Instant.now(), Instant.now(), null, null, null, null, null, 
+            null, 1, false, false, null 
+        );
     }
 }
