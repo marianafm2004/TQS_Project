@@ -1,0 +1,21 @@
+name: Performance Tests (K6)
+
+on:
+  workflow_dispatch: # Permite correr manualmente no separador Actions
+  push:
+    branches: [ main ] # Opcional: corre sempre que houver push no main
+
+jobs:
+  k6_test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run K6 Performance Test
+        uses: grafana/k6-action@v0.3.0
+        with:
+          filename: k6/performance-test.js
+          # Se usares o script da tua amiga, passamos o URL da tua VM aqui:
+          flags: --env API_URL=http://${{ secrets.VM_IP }}:8080
