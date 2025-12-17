@@ -31,6 +31,7 @@ jobs:
       with:
         name: build-artifact
         path: backend/scout-scouts/target/*.jar
+        retention-days: 1
 
   # CD
   deploy: 
