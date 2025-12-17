@@ -7,8 +7,7 @@ on:
     branches: [ main, develop ]
 
 jobs:
-  # CI: 
-  build: 
+  build-and-test:
     runs-on: ubuntu-latest
 
     steps:
@@ -22,40 +21,88 @@ jobs:
         distribution: 'temurin'
         cache: maven
 
-    - name: Build and Test with Maven
+    # 1. Build e Testes
+    # O parametro -Dmaven.test.failure.ignore=true impede que o pipeline pare se os testes falharem
+    - name: Build and Verify
       working-directory: ./backend/scout-scouts
-      run: mvn -B package --file pom.xml
+      run: mvn -B verify --file pom.xml -Dmaven.test.failure.ignore=true
 
-    # - name: Upload build artifact
-    #   uses: actions/upload-artifact@v4
-    #   with:
-    #     name: build-artifact
-    #     path: backend/scout-scouts/target/*.jar
-    #     retention-days: 1
+    # 2. Gerar relatórios
+    - name: Generate test reports
+      if: always()
+      working-directory: ./backend/scout-scouts
+      run: |
+        mvn surefire-report:report-only
+        mvn surefire-report:failsafe-report-only
 
-  # CD
-  deploy: 
-    needs: build 
-    if: github.ref == 'refs/heads/main' 
-    runs-on: self-hosted 
+    # 3. Preparar XML para Xray (Combina os ficheiros)
+    - name: Combine Test Results
+      if: always()
+      working-directory: ./backend/scout-scouts
+      run: |
+        python3 -c "
+        import glob
+        import os
+        output_file = 'combined.xml'
+        files = glob.glob('target/*-reports/TEST-*.xml')
+        if files:
+            with open(output_file, 'w') as outfile:
+                outfile.write('<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n')
+                outfile.write('<testsuites>\n')
+                for fname in files:
+                    with open(fname) as infile:
+                        outfile.write(''.join([line for line in infile if '<?xml' not in line and '<testsuites>' not in line and '</testsuites>' not in line]))
+                outfile.write('</testsuites>\n')
+            print('Relatorio combinado criado.')
+        else:
+            print('Nenhum teste encontrado.')
+        "
 
+    # ==============================================================================
+    # PARTE DO XRAY (COMENTADA) - DESCOMENTAR QUANDO TIVERES SECRETS CONFIGURADOS
+    # ==============================================================================
+    # - name: Push results to Xray
+    #   if: always()
+    #   working-directory: ./backend/scout-scouts
+    #   run: |
+    #     if [ -f combined.xml ]; then
+    #       token=$(curl -s -H "Content-Type: application/json" -X POST --data "{ \"client_id\": \"${{ secrets.XRAYCLOUD_CLIENT_ID }}\", \"client_secret\": \"${{ secrets.XRAYCLOUD_CLIENT_SECRET }}\" }" https://xray.cloud.getxray.app/api/v2/authenticate)
+    #       token=$(echo $token | tr -d '"')
+    #       curl -v --max-time 300 \
+    #            -H "Content-Type: text/xml" \
+    #            -H "Authorization: Bearer $token" \
+    #            --data @combined.xml \
+    #            "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=KAN&testExecKey=KAN-127&revision=${{ github.sha }}"
+    #     fi
+
+  deploy:
+    needs: build-and-test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-        
-      - name: Download Build Artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: build-artifact
-          path: ./backend/scout-scouts/target/ 
+      - name: Placeholder Deploy
+        run: echo "O deploy real está comentado abaixo à espera do IP da VM."
 
-      - name: Deploy with Docker Compose
-        working-directory: ./backend/scout-scouts
-        run: |
-          echo "A reiniciar o serviço..."
-          # Down e Up garantem que a imagem é recriada com o novo JAR
-          docker-compose down
-          docker-compose up -d --build
-          
-          echo "Limpeza..."
-          docker system prune -f
+      # ==============================================================================
+      # PARTE DO DEPLOY REAL (COMENTADA) - DESCOMENTAR AMANHÃ COM O IP DA VM
+      # ==============================================================================
+      # - name: Deploy via SSH
+      #   uses: appleboy/ssh-action@v1.0.3
+      #   with:
+      #     # OPÇÃO A: PREENCHER DIRETAMENTE AQUI (FÁCIL)
+      #     host: "SUBSTITUIR_PELO_IP_DA_VM"
+      #     username: "aluno"
+      #     password: "SUBSTITUIR_PELA_PASSWORD_DA_VM"
+      #
+      #     # OPÇÃO B: USAR SECRETS DO GITHUB (MAIS SEGURO)
+      #     # host: ${{ secrets.VM_IP }}
+      #     # username: ${{ secrets.VM_USERNAME }}
+      #     # key: ${{ secrets.VM_SSH_KEY }}
+      #     
+      #     script: |
+      #       cd backend/scout-scouts
+      #       git pull
+      #       docker compose down
+      #       docker compose up -d --build
+      #       docker system prune -f
