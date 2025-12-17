@@ -8,7 +8,7 @@ import java.util.List;
 
 public class RentalDtos {
 
-    // Request inicial (Agora com dados de pagamento)
+    // Request inicial
     public record RentalRequest(
             Long itemId,
             LocalDate startDate,
@@ -19,8 +19,6 @@ public class RentalDtos {
             String cardCvc
     ) {}
 
-    // --- NOVOS DTOs DE CUSTÓDIA ---
-    
     // Owner faz Drop-off
     public record RentalDropOffRequest(
             String pickupInstructions,
@@ -38,9 +36,8 @@ public class RentalDtos {
             String returnNotes,
             List<String> proofImageUrls
     ) {}
-    // ------------------------------
 
-    // Resumo para listas (Dashboard)
+    // Resumo para listas
     public record RentalSummary(
             Long id,
             Long itemId,
@@ -48,20 +45,20 @@ public class RentalDtos {
             String itemImageUrl,
             Long ownerId,
             String ownerName,
-            // Campos adicionados para o Dashboard do Owner saber quem é o Renter
             Long renterId,
             String renterName,
-            // -----------------------------------------------------------------
             LocalDate startDate,
             LocalDate endDate,
             BigDecimal dailyPrice,
             BigDecimal totalPrice,
             RentalStatus status,
             String renterNotes,
-            String ownerNotes
+            String ownerNotes,
+            Long cancelledBy
     ) {}
 
-    // Detalhes completos (Usado no Modal de Detalhes)
+    // --- AQUI ESTAVA O PROBLEMA ---
+    // Detalhes completos (Adicionei os campos em falta)
     public record RentalDetails(
             Long id,
             Long itemId,
@@ -89,15 +86,22 @@ public class RentalDtos {
             String returnNotes,
             boolean renterConfirmedCondition,
             
-            // Timestamps de Eventos
+            // --- TIMESTAMPS CORRIGIDOS ---
+            // Adicionei createdAt, updatedAt, completedAt e cancelledAt
+            Instant createdAt,    // OBRIGATÓRIO para "Request Created"
+            Instant updatedAt,    // Fallback geral
             Instant droppedOffAt,
             Instant pickedUpAt,
             Instant returnedAt,
+            Instant completedAt,  // Para "Rental Completed"
+            Instant cancelledAt,  // Para "Rental Cancelled"
+            // -----------------------------
             
             String cancellationReason,
             int daysRented,
             boolean canReview,
-            boolean canCancel
+            boolean canCancel,
+            Long cancelledBy // Útil ter também quem cancelou nos detalhes
     ) {}
 
     public record RentalDecision(

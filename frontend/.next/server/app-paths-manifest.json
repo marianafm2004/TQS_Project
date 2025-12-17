@@ -1,7 +1,0 @@
-{
-  "/rentals/messages/page": "app/rentals/messages/page.js",
-  "/dashboard/page": "app/dashboard/page.js",
-  "/dashboard/messages/page": "app/dashboard/messages/page.js",
-  "/page": "app/page.js",
-  "/rentals/item/[id]/page": "app/rentals/item/[id]/page.js"
-}

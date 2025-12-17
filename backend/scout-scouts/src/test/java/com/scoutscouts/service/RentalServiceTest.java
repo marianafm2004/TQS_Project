@@ -698,6 +698,9 @@ class RentalServiceTest {
         when(rentalRepo.findByItemAndStartDateLessThanEqualAndEndDateGreaterThanEqual(any(), any(), any()))
             .thenReturn(Collections.emptyList());
 
+        when(paymentService.processPayment(any(), any(), any(), any())).thenReturn(true);
+        when(rentalRepo.save(any(Rental.class))).thenAnswer(i -> i.getArgument(0));
+
         RentalDetails details = rentalService.createRentalRequest(1L, req);
 
         assertThat(details.totalPrice()).isEqualByComparingTo("50.00");
@@ -856,5 +859,107 @@ class RentalServiceTest {
         assertThatThrownBy(() -> rentalService.completeRental(99L, 1L))
             .isInstanceOf(IllegalStateException.class)
             .hasMessage("Rental must be RETURNED before completion.");
+    }
+
+
+
+
+    // Cancel rental
+
+    @Test
+    void cancelRental_ShouldSucceed_WhenPending_ByRenter() {
+        Long rentalId = 100L;
+        Long renterId = 50L;
+        
+        Rental rental = new Rental();
+        rental.setId(rentalId);
+        rental.setStatus(RentalStatus.PENDING);
+        rental.setRenter(new AppUser()); rental.getRenter().setId(renterId);
+        rental.setItem(new Item()); rental.getItem().setOwner(new AppUser()); rental.getItem().getOwner().setId(99L);
+
+        when(rentalRepo.findById(rentalId)).thenReturn(java.util.Optional.of(rental));
+
+        rentalService.cancelRental(rentalId, renterId);
+
+        assertThat(rental.getStatus()).isEqualTo(RentalStatus.CANCELLED);
+        assertThat(rental.getCancelledBy()).isEqualTo(renterId);
+        assertThat(rental.getCancelledAt()).isNotNull();
+        verify(rentalRepo).save(rental);
+    }
+
+    @Test
+    void cancelRental_ShouldSucceed_WhenConfirmed_AndMoreThan24hBefore() {
+        Long rentalId = 100L;
+        Long renterId = 50L;
+        
+        Rental rental = new Rental();
+        rental.setId(rentalId);
+        rental.setStatus(RentalStatus.CONFIRMED);
+        rental.setRenter(new AppUser()); rental.getRenter().setId(renterId);
+        rental.setItem(new Item()); rental.getItem().setOwner(new AppUser()); rental.getItem().getOwner().setId(99L);
+        
+        rental.setStartDate(LocalDate.now().plusDays(5)); 
+
+        when(rentalRepo.findById(rentalId)).thenReturn(java.util.Optional.of(rental));
+
+        rentalService.cancelRental(rentalId, renterId);
+
+        assertThat(rental.getStatus()).isEqualTo(RentalStatus.CANCELLED);
+        verify(rentalRepo).save(rental);
+    }
+
+    @Test
+    void cancelRental_ShouldThrow_WhenConfirmed_AndLessThan24h() {
+        Long rentalId = 100L;
+        Long renterId = 50L;
+        
+        Rental rental = new Rental();
+        rental.setId(rentalId);
+        rental.setStatus(RentalStatus.CONFIRMED);
+        rental.setRenter(new AppUser()); rental.getRenter().setId(renterId);
+        rental.setItem(new Item()); rental.getItem().setOwner(new AppUser()); rental.getItem().getOwner().setId(99L);
+        
+        rental.setStartDate(LocalDate.now()); 
+
+        when(rentalRepo.findById(rentalId)).thenReturn(java.util.Optional.of(rental));
+
+        assertThatThrownBy(() -> rentalService.cancelRental(rentalId, renterId))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("cancelamento só é permitido até 24 horas antes");
+            
+        verify(rentalRepo, never()).save(any());
+    }
+
+    @Test
+    void cancelRental_ShouldThrow_WhenUserNotAuthorized() {
+        Long rentalId = 100L;
+        Long randomUserId = 999L; 
+        
+        Rental rental = new Rental();
+        rental.setRenter(new AppUser()); rental.getRenter().setId(50L);
+        rental.setItem(new Item()); rental.getItem().setOwner(new AppUser()); rental.getItem().getOwner().setId(99L);
+
+        when(rentalRepo.findById(rentalId)).thenReturn(java.util.Optional.of(rental));
+
+        assertThatThrownBy(() -> rentalService.cancelRental(rentalId, randomUserId))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("Não tens permissão para cancelar este aluguer.");
+    }
+
+    @Test
+    void cancelRental_ShouldThrow_WhenAlreadyCancelled() {
+        Long rentalId = 100L;
+        Long renterId = 50L;
+        
+        Rental rental = new Rental();
+        rental.setStatus(RentalStatus.CANCELLED);
+        rental.setRenter(new AppUser()); rental.getRenter().setId(renterId);
+        rental.setItem(new Item()); rental.getItem().setOwner(new AppUser()); rental.getItem().getOwner().setId(99L);
+
+        when(rentalRepo.findById(rentalId)).thenReturn(java.util.Optional.of(rental));
+
+        assertThatThrownBy(() -> rentalService.cancelRental(rentalId, renterId))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("já foi finalizado ou cancelado");
     }
 }

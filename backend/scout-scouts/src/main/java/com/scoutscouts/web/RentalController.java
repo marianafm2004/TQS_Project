@@ -94,11 +94,25 @@ public class RentalController {
     }
 
 
-@GetMapping("/item/{itemId}/active")
+    @GetMapping("/item/{itemId}/active")
     public ResponseEntity<List<RentalSummary>> getActiveRentalsByItem(
             @RequestHeader("X-User-Id") Long userId, // Mantido para verificação de autenticação
             @PathVariable Long itemId) {
         // Chamada ao novo método do Service
         return ResponseEntity.ok(rentalService.getActiveRentalsByItem(itemId));
+    }
+
+
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<?> cancelRental(
+            @PathVariable Long id,
+            @RequestHeader("X-User-Id") Long userId
+    ) {
+        try {
+            rentalService.cancelRental(id, userId);
+            return ResponseEntity.ok().body("{\"message\": \"Aluguer cancelado e reembolso processado com sucesso.\"}");
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body("{\"error\": \"" + e.getMessage() + "\"}");
+        }
     }
 }

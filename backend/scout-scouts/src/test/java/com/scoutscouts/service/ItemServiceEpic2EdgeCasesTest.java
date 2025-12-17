@@ -2,7 +2,6 @@ package com.scoutscouts.service;
 
 import com.scoutscouts.model.*;
 import com.scoutscouts.repository.*;
-import com.scoutscouts.web.dto.ItemDtos.ItemDetails;
 import com.scoutscouts.web.dto.ItemDtos.ItemRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
