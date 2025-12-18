@@ -1,21 +1,40 @@
 name: Performance Tests (K6)
 
 on:
-  workflow_dispatch: # Permite correr manualmente no separador Actions
-  push:
-    branches: [ main ] # Opcional: corre sempre que houver push no main
+  workflow_dispatch:
 
 jobs:
-  k6_test:
-    runs-on: ubuntu-latest
+  load-test:
+    runs-on: ubuntu-latest 
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+    - name: Checkout code
+      uses: actions/checkout@v4
 
-      - name: Run K6 Performance Test
-        uses: grafana/k6-action@v0.3.0
-        with:
-          filename: k6/performance-test.js
-          # Se usares o script da tua amiga, passamos o URL da tua VM aqui:
-          flags: --env API_URL=http://${{ secrets.VM_IP }}:8080
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: maven
+
+    - name: Build Application
+      working-directory: ./backend/scout-scouts 
+      run: mvn -B clean package -DskipTests
+
+    - name: Start Temporary Environment
+      run: |
+        docker compose up -d
+        echo "A aguardar que o backend fique online..."
+        sleep 40 # Spring Boot demora um pouco a subir
+
+    - name: Run K6 Performance Test
+      run: |
+        docker run --network host \
+        -v ${{ github.workspace }}/k6:/k6 \
+        -e API_URL=http://localhost:8080 \
+        grafana/k6 run /k6/performance-test.js
+
+    - name: Teardown
+      if: always()
+      run: docker compose down -v

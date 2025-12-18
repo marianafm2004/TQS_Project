@@ -77,32 +77,14 @@ jobs:
 
   deploy:
     needs: build-and-test
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    
+    if: github.ref == 'refs/heads/main' 
+    runs-on: self-hosted
     steps:
-      - name: Placeholder Deploy
-        run: echo "O deploy real está comentado abaixo à espera do IP da VM."
+      - name: Checkout Code
+        uses: actions/checkout@v4
 
-      # ==============================================================================
-      # PARTE DO DEPLOY REAL (COMENTADA) - DESCOMENTAR AMANHÃ COM O IP DA VM
-      # ==============================================================================
-      # - name: Deploy via SSH
-      #   uses: appleboy/ssh-action@v1.0.3
-      #   with:
-      #     # OPÇÃO A: PREENCHER DIRETAMENTE AQUI (FÁCIL)
-      #     host: "SUBSTITUIR_PELO_IP_DA_VM"
-      #     username: "aluno"
-      #     password: "SUBSTITUIR_PELA_PASSWORD_DA_VM"
-      #
-      #     # OPÇÃO B: USAR SECRETS DO GITHUB (MAIS SEGURO)
-      #     # host: ${{ secrets.VM_IP }}
-      #     # username: ${{ secrets.VM_USERNAME }}
-      #     # key: ${{ secrets.VM_SSH_KEY }}
-      #     
-      #     script: |
-      #       cd backend/scout-scouts
-      #       git pull
-      #       docker compose down
-      #       docker compose up -d --build
-      #       docker system prune -f
+      - name: Deploy with Docker Compose
+        run: |
+          docker compose down
+          docker compose up -d --build
+          docker system prune -f
