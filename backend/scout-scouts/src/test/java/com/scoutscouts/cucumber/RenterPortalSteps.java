@@ -57,6 +57,29 @@ public class RenterPortalSteps {
         return h;
     }
 
+    /**
+     * Converts an "id" field coming from a JSON->Map conversion into a Long, safely.
+     * This keeps tests failing fast, but with clear messages, and avoids uncaught NumberFormatException.
+     */
+    private Long toLongId(Object raw, String fieldName) {
+        assertThat(raw)
+                .as("Expected '%s' to be present in response body", fieldName)
+                .isNotNull();
+
+        if (raw instanceof Number n) {
+            return n.longValue();
+        }
+
+        String s = String.valueOf(raw).trim();
+        try {
+            return Long.parseLong(s);
+        } catch (NumberFormatException e) {
+            Assertions.fail("Expected '%s' to be a numeric id, but was '%s' (type=%s)",
+                    fieldName, s, raw.getClass().getName());
+            return null; // unreachable, but keeps compiler happy
+        }
+    }
+
     private Long registerUser(String fullName, String role) {
         String email = role.toLowerCase() + "_" + runSuffix + "@test.com";
 
@@ -71,11 +94,11 @@ public class RenterPortalSteps {
         assertThat(res.getStatusCode().is2xxSuccessful()).isTrue();
 
         // AuthDtos.AuthResponse -> { "user": { "id": ... } }
-        Map user = (Map) res.getBody().get("user");
+        Map user = (Map) Objects.requireNonNull(res.getBody()).get("user");
         assertThat(user).isNotNull();
+
         Object idObj = user.get("id");
-        assertThat(idObj).isNotNull();
-        return Long.valueOf(String.valueOf(idObj));
+        return toLongId(idObj, "user.id");
     }
 
     private Long createCategoryAlways() {
@@ -90,9 +113,11 @@ public class RenterPortalSteps {
         // Accept either 201 Created or 200 OK depending on controller implementation
         assertThat(res.getStatusCode().is2xxSuccessful()).isTrue();
 
-        Object idObj = res.getBody().get("id");
-        assertThat(idObj).isNotNull();
-        return Long.valueOf(String.valueOf(idObj));
+        Map responseBody = res.getBody();
+        assertThat(responseBody).isNotNull();
+
+        Object idObj = responseBody.get("id");
+        return toLongId(idObj, "category.id");
     }
 
     private Long createItemAsOwner(String itemName) {
@@ -128,9 +153,12 @@ public class RenterPortalSteps {
         ResponseEntity<Map> res = restTemplate.exchange(API + "/items", HttpMethod.POST, req, Map.class);
 
         assertThat(res.getStatusCode().is2xxSuccessful()).isTrue();
-        Object idObj = res.getBody().get("id");
-        assertThat(idObj).isNotNull();
-        return Long.valueOf(String.valueOf(idObj));
+
+        Map responseBody = res.getBody();
+        assertThat(responseBody).isNotNull();
+
+        Object idObj = responseBody.get("id");
+        return toLongId(idObj, "item.id");
     }
 
     private List<String> readWishlistIds(Long userId) {
@@ -279,9 +307,11 @@ public class RenterPortalSteps {
         ResponseEntity<Map> res = restTemplate.exchange(API + "/rentals", HttpMethod.POST, req, Map.class);
         assertThat(res.getStatusCode().is2xxSuccessful()).isTrue();
 
-        Object idObj = res.getBody().get("id");
-        assertThat(idObj).isNotNull();
-        rentalId = Long.valueOf(String.valueOf(idObj));
+        Map responseBody = res.getBody();
+        assertThat(responseBody).isNotNull();
+
+        Object idObj = responseBody.get("id");
+        rentalId = toLongId(idObj, "rental.id");
     }
 
     @Then("I should see the rental in my renter rentals list")
