@@ -61,19 +61,19 @@ jobs:
     # ==============================================================================
     # PARTE DO XRAY (COMENTADA) - DESCOMENTAR QUANDO TIVERES SECRETS CONFIGURADOS
     # ==============================================================================
-    # - name: Push results to Xray
-    #   if: always()
-    #   working-directory: ./backend/scout-scouts
-    #   run: |
-    #     if [ -f combined.xml ]; then
-    #       token=$(curl -s -H "Content-Type: application/json" -X POST --data "{ \"client_id\": \"${{ secrets.XRAYCLOUD_CLIENT_ID }}\", \"client_secret\": \"${{ secrets.XRAYCLOUD_CLIENT_SECRET }}\" }" https://xray.cloud.getxray.app/api/v2/authenticate)
-    #       token=$(echo $token | tr -d '"')
-    #       curl -v --max-time 300 \
-    #            -H "Content-Type: text/xml" \
-    #            -H "Authorization: Bearer $token" \
-    #            --data @combined.xml \
-    #            "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=KAN&testExecKey=KAN-127&revision=${{ github.sha }}"
-    #     fi
+    - name: Push results to Xray
+      if: always()
+      working-directory: ./backend/scout-scouts
+      run: |
+        if [ -f combined.xml ]; then
+          token=$(curl -s -H "Content-Type: application/json" -X POST --data "{ \"client_id\": \"${{ secrets.XRAYCLOUD_CLIENT_ID }}\", \"client_secret\": \"${{ secrets.XRAYCLOUD_CLIENT_SECRET }}\" }" https://xray.cloud.getxray.app/api/v2/authenticate)
+          token=$(echo $token | tr -d '"')
+          curl -v --max-time 300 \
+               -H "Content-Type: text/xml" \
+               -H "Authorization: Bearer $token" \
+               --data @combined.xml \
+               "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=KAN&testExecKey=KAN-127&revision=${{ github.sha }}"
+        fi
 
   deploy:
     needs: build-and-test
