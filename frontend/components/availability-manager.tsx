@@ -25,7 +25,7 @@ interface AvailabilityManagerProps {
   onSave: (periods: AvailabilityPeriod[]) => Promise<void>
 }
 
-const API_BASE_URL = "http://localhost:8080/api"
+const API_BASE_URL = `${process.env.NEXT_PUBLIC_API_URL}/api`
 
 export default function AvailabilityManager({
   itemId,

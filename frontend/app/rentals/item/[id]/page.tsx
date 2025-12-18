@@ -62,7 +62,7 @@ interface AvailabilityPeriod {
   endDate: string
 }
 
-const API_HOST = "http://localhost:8080" 
+const API_HOST = process.env.NEXT_PUBLIC_API_URL;
 const API_ENDPOINT = `${API_HOST}/api` 
 
 // --- COMPONENTE CARROSSEL (SIMPLES) ---

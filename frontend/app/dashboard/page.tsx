@@ -111,7 +111,7 @@ export default function OwnerDashboard() {
   const fetchAllRentals = async (userId: string) => {
     try {
         // Este endpoint retorna TODO o histórico (Ativos + Inativos)
-        const res = await fetch(`http://localhost:8080/api/rentals/owner`, {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/rentals/owner`, {
             headers: { 'X-User-Id': userId }
         });
         if (res.ok) {
@@ -168,7 +168,7 @@ export default function OwnerDashboard() {
   const fetchUserItems = async (userId: string) => {
     setIsLoading(true)
     try {
-      const response = await fetch(`http://localhost:8080/api/my-items`, { headers: { 'X-User-Id': userId } })
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/my-items`, { headers: { 'X-User-Id': userId } })
       if (!response.ok) throw new Error('Failed')
       const data = await response.json()
       const activeItems = data.filter((item: any) => item.status !== 'INACTIVE' && item.status !== 'DELETED')
@@ -237,7 +237,7 @@ export default function OwnerDashboard() {
     if (!currentUser) return
     const categoryId = Object.entries({ "Shelter": 1, "Bags": 2, "Bedding": 3, "Cooking": 4, "Footwear": 5, "Clothing": 6, "Other": 7 }).find(([name]) => name === updatedItem.category)?.[1] || 7
     try {
-        await fetch(`http://localhost:8080/api/items/${updatedItem.id}`, {
+        await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/items/${updatedItem.id}`, {
             method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-User-Id': String(currentUser.id) },
             body: JSON.stringify({ name: updatedItem.name, description: updatedItem.description, pricePerDay: updatedItem.pricePerDay, categoryId, location: updatedItem.location, condition: updatedItem.condition, imageUrls: updatedItem.imageUrls || [updatedItem.image], visible: updatedItem.status === "available" }),
         })
@@ -248,7 +248,7 @@ export default function OwnerDashboard() {
   const handleDeleteItem = async (itemId: string) => {
     if (!currentUser || !confirm('Apagar?')) return
     try {
-      const res = await fetch(`http://localhost:8080/api/items/${itemId}`, { method: 'DELETE', headers: { 'X-User-Id': String(currentUser.id) } })
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/items/${itemId}`, { method: 'DELETE', headers: { 'X-User-Id': String(currentUser.id) } })
       if (res.ok) setItems(items.filter(item => item.id !== itemId))
     } catch (e) { alert('Erro ao apagar') }
   }
@@ -257,7 +257,7 @@ export default function OwnerDashboard() {
   const handleOpenAvailability = async (item: OwnerItem) => {
     setAvailabilityItem(item)
     try {
-      const res = await fetch(`http://localhost:8080/api/items/${item.id}/availability`)
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/items/${item.id}/availability`)
       setAvailabilityPeriods(res.ok ? await res.json() : [])
     } catch { setAvailabilityPeriods([]) }
     setIsAvailabilityModalOpen(true)
@@ -265,7 +265,7 @@ export default function OwnerDashboard() {
   const handleSaveAvailability = async (periods: any[]) => {
     if (!currentUser || !availabilityItem) return
     try {
-      await fetch(`http://localhost:8080/api/items/${availabilityItem.id}/availability`, {
+      await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/items/${availabilityItem.id}/availability`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'X-User-Id': String(currentUser.id) }, body: JSON.stringify(periods)
       })
       await fetchUserItems(String(currentUser.id)); setIsAvailabilityModalOpen(false); alert('Atualizado!')

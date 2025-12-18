@@ -55,7 +55,7 @@ export default function OwnerProfileView({ onClose }: OwnerProfileViewProps) {
     }
 
     try {
-      const response = await fetch(`http://localhost:8080/api/users/${userId}`)
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/users/${userId}`)
       
       if (!response.ok) {
         throw new Error('Failed to fetch profile')
@@ -85,7 +85,7 @@ export default function OwnerProfileView({ onClose }: OwnerProfileViewProps) {
     setError(null)
 
     try {
-      const response = await fetch(`http://localhost:8080/api/users/${profile.id}`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/users/${profile.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

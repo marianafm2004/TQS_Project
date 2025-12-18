@@ -154,7 +154,7 @@ export default function AddItemModal({ isOpen, onClose, onAdd }: AddItemModalPro
         visible: true
       }
 
-      const response = await fetch('http://localhost:8080/api/items', {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/items`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

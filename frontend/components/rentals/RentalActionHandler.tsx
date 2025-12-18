@@ -9,7 +9,7 @@ import PickupModal from './PickupModal'
 import ReturnModal from './ReturnModal'
 import ReviewModal from './ReviewModal'
 
-const API_URL = "http://localhost:8080/api/rentals"
+const API_URL = `${process.env.NEXT_PUBLIC_API_URL}/api/rentals`
 
 interface RentalActionHandlerProps {
     rental: {

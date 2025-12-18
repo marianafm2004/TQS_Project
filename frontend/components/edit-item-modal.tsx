@@ -97,7 +97,7 @@ export default function EditItemModal({ item, onClose, onUpdate }: EditItemModal
       const categoryId = CATEGORY_MAP[formData.category] || 7
 
       // EXECUTAR O PUT (Apenas Metadados)
-      const response = await fetch(`http://localhost:8080/api/items/${item.id}`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/items/${item.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

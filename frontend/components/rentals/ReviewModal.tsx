@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Star, X, Loader2 } from 'lucide-react';
 import { toast } from "sonner";
 
-const API_URL = "http://localhost:8080/api/reviews";
+const API_URL = `${process.env.NEXT_PUBLIC_API_URL}/api/reviews`;
 
 interface ReviewModalProps {
     rentalId: number;

@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { Loader2, Package, X, Plus, Trash2, Image as ImageIcon } from 'lucide-react';
 import { toast } from "sonner";
 
-const API_URL = "http://localhost:8080/api/rentals";
+const API_URL = `${process.env.NEXT_PUBLIC_API_URL}/api/rentals`;
 
 interface DropOffModalProps {
     rentalId: number;

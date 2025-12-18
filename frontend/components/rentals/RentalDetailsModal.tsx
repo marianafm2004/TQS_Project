@@ -17,7 +17,7 @@ export default function RentalDetailsModal({ rentalId, onClose }: RentalDetailsM
     const fetchDetails = async () => {
       const userId = localStorage.getItem('userId')
       try {
-        const res = await fetch(`http://localhost:8080/api/rentals/${rentalId}`, {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/rentals/${rentalId}`, {
           headers: { 'X-User-Id': String(userId) }
         })
         if (res.ok) {

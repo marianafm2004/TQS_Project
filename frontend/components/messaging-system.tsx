@@ -41,7 +41,7 @@ interface MessagingSystemProps {
   initialItemName?: string | null;
 }
 
-const API_BASE_URL = "http://localhost:8080/api/messages"
+const API_BASE_URL = `${process.env.NEXT_PUBLIC_API_URL}/api/messages`
 const SYSTEM_INIT_PLACEHOLDER = "[SYSTEM_INIT]" // String única para esconder
 
 export default function MessagingSystem({

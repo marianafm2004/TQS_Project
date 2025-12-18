@@ -7,7 +7,7 @@ import { ArrowLeft, Mail, Phone, MapPin, Calendar, Shield, Ban, CheckCircle, Pac
 import AdminNavbar from "@/components/admin-navbar"
 import { toast } from "sonner"
 
-const API_BASE_URL = "http://localhost:8080/api"
+const API_BASE_URL = `${process.env.NEXT_PUBLIC_API_URL}/api`
 
 export default function UserDetailsPage() {
   const params = useParams()

@@ -136,7 +136,7 @@ export default function ItemDetailPage() {
 
   const fetchItemDetails = async (id: string): Promise<ItemDetails | null> => {
     try {
-      const response = await fetch(`http://localhost:8080/api/items/${id}`)
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/items/${id}`)
       if (!response.ok) throw new Error('Failed to fetch item')
       const data = await response.json()
       
@@ -169,7 +169,7 @@ export default function ItemDetailPage() {
 
   const fetchItemRentals = async (userId: string, itemId: string) => {
       try {
-          const res = await fetch(`http://localhost:8080/api/rentals/owner`, {
+          const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/rentals/owner`, {
               headers: { 'X-User-Id': userId }
           })
           if (res.ok) {
@@ -189,7 +189,7 @@ export default function ItemDetailPage() {
 
   const fetchItemReviews = async (itemId: string) => {
       try {
-          const res = await fetch(`http://localhost:8080/api/reviews/item/${itemId}`)
+          const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/reviews/item/${itemId}`)
           if (res.ok) {
               const data = await res.json()
               setReviewsList(data)
@@ -212,7 +212,7 @@ export default function ItemDetailPage() {
 
     setAvailabilityItem(item);
     try {
-        const res = await fetch(`http://localhost:8080/api/items/${item.id}/availability`);
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/items/${item.id}/availability`);
         if (res.ok) setAvailabilityPeriods(await res.json());
         else setAvailabilityPeriods([]);
     } catch (e) { 
@@ -251,7 +251,7 @@ export default function ItemDetailPage() {
   const handleSaveAvailability = async (periods: any[]) => {
       if (!item || !currentUser) return;
       try {
-          const res = await fetch(`http://localhost:8080/api/items/${item.id}/availability`, {
+          const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/items/${item.id}/availability`, {
               method: 'POST', 
               headers: { 'X-User-Id': String(currentUser.id), 'Content-Type': 'application/json' }, 
               body: JSON.stringify(periods)
@@ -271,7 +271,7 @@ export default function ItemDetailPage() {
     
     setIsDeleting(true)
     try {
-      const response = await fetch(`http://localhost:8080/api/items/${item.id}`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/items/${item.id}`, {
         method: 'DELETE',
         headers: { 'X-User-Id': String(currentUser.id) }
       })
@@ -349,7 +349,7 @@ export default function ItemDetailPage() {
         visible: (editData.status || item.status) === "available"
       }
       
-      const response = await fetch(`http://localhost:8080/api/items/${item.id}`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/items/${item.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'X-User-Id': String(currentUser.id) },
         body: JSON.stringify(payload),
