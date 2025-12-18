@@ -22,6 +22,7 @@
         <java.version>17</java.version>
         <postgresql.version>42.7.3</postgresql.version>
         <lombok.version>1.18.30</lombok.version>
+
         <!-- Test versions -->
         <h2.version>2.2.224</h2.version>
         <rest-assured.version>5.4.0</rest-assured.version>
@@ -29,7 +30,6 @@
         <playwright.version>1.43.0</playwright.version>
 
         <sonar.organization>scout-scouts</sonar.organization>
-
     </properties>
 
     <dependencies>
@@ -84,11 +84,11 @@
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>2.5.0</version> 
+            <version>2.5.0</version>
         </dependency>
 
         <!-- ========== TEST DEPENDENCIES ========== -->
-        
+
         <!-- Spring Boot Test -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -101,14 +101,14 @@
                 </exclusion>
             </exclusions>
         </dependency>
-        
+
         <!-- Security Test -->
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-test</artifactId>
             <scope>test</scope>
         </dependency>
-        
+
         <!-- H2 Database for Testing -->
         <dependency>
             <groupId>com.h2database</groupId>
@@ -116,7 +116,7 @@
             <version>${h2.version}</version>
             <scope>test</scope>
         </dependency>
-        
+
         <!-- REST Assured para testes de API -->
         <dependency>
             <groupId>io.rest-assured</groupId>
@@ -130,7 +130,7 @@
             <version>${rest-assured.version}</version>
             <scope>test</scope>
         </dependency>
-        
+
         <!-- JSON Path para testes de API -->
         <dependency>
             <groupId>com.jayway.jsonpath</groupId>
@@ -139,7 +139,7 @@
         </dependency>
 
         <!-- ========== CUCUMBER & PLAYWRIGHT ========== -->
-        
+
         <!-- Cucumber com JUnit 5 Platform -->
         <dependency>
             <groupId>io.cucumber</groupId>
@@ -147,14 +147,22 @@
             <version>${cucumber.version}</version>
             <scope>test</scope>
         </dependency>
-        
+
         <dependency>
             <groupId>io.cucumber</groupId>
             <artifactId>cucumber-junit-platform-engine</artifactId>
             <version>${cucumber.version}</version>
             <scope>test</scope>
         </dependency>
-        
+
+        <!-- REQUIRED for @CucumberContextConfiguration import -->
+        <dependency>
+            <groupId>io.cucumber</groupId>
+            <artifactId>cucumber-spring</artifactId>
+            <version>${cucumber.version}</version>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Playwright para testes E2E -->
         <dependency>
             <groupId>com.microsoft.playwright</groupId>
@@ -162,7 +170,7 @@
             <version>${playwright.version}</version>
             <scope>test</scope>
         </dependency>
-        
+
         <!-- JUnit Platform Suite -->
         <dependency>
             <groupId>org.junit.platform</groupId>
@@ -171,7 +179,7 @@
             <scope>test</scope>
         </dependency>
 
-
+        <!-- Actuator + Prometheus -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
@@ -181,7 +189,7 @@
             <artifactId>micrometer-registry-prometheus</artifactId>
         </dependency>
 
-
+        <!-- Testcontainers -->
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>postgresql</artifactId>
@@ -194,7 +202,6 @@
             <version>1.19.3</version>
             <scope>test</scope>
         </dependency>
-
     </dependencies>
 
     <build>
@@ -212,7 +219,7 @@
                     </excludes>
                 </configuration>
             </plugin>
-            
+
             <!-- Compiler Plugin para Lombok -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -229,7 +236,7 @@
                     </annotationProcessorPaths>
                 </configuration>
             </plugin>
-            
+
             <!-- Surefire Plugin para testes JUnit 5 -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -242,7 +249,7 @@
                     </includes>
                 </configuration>
             </plugin>
-            
+
             <!-- JaCoCo para cobertura de código -->
             <plugin>
                 <groupId>org.jacoco</groupId>
