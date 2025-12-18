@@ -35,7 +35,7 @@ jobs:
         mvn surefire-report:report-only
         mvn surefire-report:failsafe-report-only
 
-    # 3. Preparar XML para Xray (Combina os ficheiros)
+    # 3. Preparar XML para Xray 
     - name: Combine Test Results
       if: always()
       working-directory: ./backend/scout-scouts
@@ -58,9 +58,7 @@ jobs:
             print('Nenhum teste encontrado.')
         "
 
-    # ==============================================================================
-    # PARTE DO XRAY (COMENTADA) - DESCOMENTAR QUANDO TIVERES SECRETS CONFIGURADOS
-    # ==============================================================================
+
     - name: Push results to Xray
       if: always()
       working-directory: ./backend/scout-scouts
