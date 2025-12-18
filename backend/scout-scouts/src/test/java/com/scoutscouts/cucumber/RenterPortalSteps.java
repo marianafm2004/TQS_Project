@@ -30,12 +30,11 @@ public class RenterPortalSteps {
     private Long itemId;
     private Long rentalId;
 
-    private ResponseEntity<Map> itemDetailsResponse;
-    private ResponseEntity<List> itemReviewsResponse;
+    private ResponseEntity<Object> itemDetailsResponse;
+    private ResponseEntity<Object> itemReviewsResponse;
 
     @Before
     public void beforeScenario() {
-        // Unique suffix avoids collisions between scenarios (categories/users/items)
         runSuffix = UUID.randomUUID().toString().substring(0, 8);
         ownerId = null;
         renterId = null;
@@ -57,13 +56,23 @@ public class RenterPortalSteps {
         return h;
     }
 
-    /**
-     * Converts an "id" field coming from a JSON->Map conversion into a Long, safely.
-     * This keeps tests failing fast, but with clear messages, and avoids uncaught NumberFormatException.
-     */
+    private Map<?, ?> asMap(Object body, String context) {
+        if (body instanceof Map<?, ?> m) return m;
+        Assertions.fail("%s: Expected response body to be a JSON object (Map), but was %s",
+                context, body == null ? "null" : body.getClass().getName());
+        return Map.of(); // unreachable
+    }
+
+    private List<?> asList(Object body, String context) {
+        if (body instanceof List<?> l) return l;
+        Assertions.fail("%s: Expected response body to be a JSON array (List), but was %s",
+                context, body == null ? "null" : body.getClass().getName());
+        return List.of(); // unreachable
+    }
+
     private Long toLongId(Object raw, String fieldName) {
         assertThat(raw)
-                .as("Expected '%s' to be present in response body", fieldName)
+                .as("Expected '%s' to be present and non-null", fieldName)
                 .isNotNull();
 
         if (raw instanceof Number n) {
@@ -76,7 +85,7 @@ public class RenterPortalSteps {
         } catch (NumberFormatException e) {
             Assertions.fail("Expected '%s' to be a numeric id, but was '%s' (type=%s)",
                     fieldName, s, raw.getClass().getName());
-            return null; // unreachable, but keeps compiler happy
+            return null; // unreachable
         }
     }
 
@@ -90,34 +99,26 @@ public class RenterPortalSteps {
         body.put("role", role);
         body.put("adminCode", null);
 
-        ResponseEntity<Map> res = restTemplate.postForEntity(API + "/auth/register", body, Map.class);
+        ResponseEntity<Object> res = restTemplate.postForEntity(API + "/auth/register", body, Object.class);
         assertThat(res.getStatusCode().is2xxSuccessful()).isTrue();
 
-        // AuthDtos.AuthResponse -> { "user": { "id": ... } }
-        Map user = (Map) Objects.requireNonNull(res.getBody()).get("user");
-        assertThat(user).isNotNull();
-
-        Object idObj = user.get("id");
-        return toLongId(idObj, "user.id");
+        Map<?, ?> root = asMap(res.getBody(), "registerUser");
+        Object userObj = root.get("user");
+        Map<?, ?> user = asMap(userObj, "registerUser.user");
+        return toLongId(user.get("id"), "user.id");
     }
 
     private Long createCategoryAlways() {
-        // Use unique category name per scenario to avoid "already exists" conflicts
         String categoryName = "Category-" + runSuffix;
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("name", categoryName);
 
-        ResponseEntity<Map> res = restTemplate.postForEntity(API + "/categories", body, Map.class);
-
-        // Accept either 201 Created or 200 OK depending on controller implementation
+        ResponseEntity<Object> res = restTemplate.postForEntity(API + "/categories", body, Object.class);
         assertThat(res.getStatusCode().is2xxSuccessful()).isTrue();
 
-        Map responseBody = res.getBody();
-        assertThat(responseBody).isNotNull();
-
-        Object idObj = responseBody.get("id");
-        return toLongId(idObj, "category.id");
+        Map<?, ?> root = asMap(res.getBody(), "createCategoryAlways");
+        return toLongId(root.get("id"), "category.id");
     }
 
     private Long createItemAsOwner(String itemName) {
@@ -127,7 +128,6 @@ public class RenterPortalSteps {
         LocalDate start = LocalDate.now().plusDays(1);
         LocalDate end = start.plusDays(7);
 
-        // ItemDtos.ItemRequest (JSON). NOTE: We do NOT test images, but backend may require at least one.
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("name", itemName + " " + runSuffix);
         body.put("description", "Test item description");
@@ -138,10 +138,9 @@ public class RenterPortalSteps {
         body.put("visible", true);
         body.put("status", "AVAILABLE");
 
-        // Required by your backend createItem rule (at least one image). We do not assert anything about it.
+        // Backend requires at least one image; we don't assert on it.
         body.put("imageUrls", List.of("https://example.com/test-image.jpg"));
 
-        // Also pre-seed availability so the rental scenario can pass.
         List<Map<String, Object>> periods = new ArrayList<>();
         Map<String, Object> p = new LinkedHashMap<>();
         p.put("startDate", start.toString());
@@ -150,15 +149,12 @@ public class RenterPortalSteps {
         body.put("availabilityPeriods", periods);
 
         HttpEntity<Map<String, Object>> req = new HttpEntity<>(body, headersForUser(ownerId));
-        ResponseEntity<Map> res = restTemplate.exchange(API + "/items", HttpMethod.POST, req, Map.class);
+        ResponseEntity<Object> res = restTemplate.exchange(API + "/items", HttpMethod.POST, req, Object.class);
 
         assertThat(res.getStatusCode().is2xxSuccessful()).isTrue();
 
-        Map responseBody = res.getBody();
-        assertThat(responseBody).isNotNull();
-
-        Object idObj = responseBody.get("id");
-        return toLongId(idObj, "item.id");
+        Map<?, ?> root = asMap(res.getBody(), "createItemAsOwner");
+        return toLongId(root.get("id"), "item.id");
     }
 
     private List<String> readWishlistIds(Long userId) {
@@ -167,8 +163,9 @@ public class RenterPortalSteps {
         assertThat(res.getStatusCode().is2xxSuccessful()).isTrue();
 
         Object body = res.getBody();
+        if (body == null) return List.of();
 
-        // Your integration tests mention it can be: [ "1", "2" ] OR { "itemIds": [...] }
+        // can be: [ "1", "2" ] OR { "itemIds": [...] }
         if (body instanceof List<?> list) {
             List<String> ids = new ArrayList<>();
             for (Object o : list) ids.add(String.valueOf(o));
@@ -204,16 +201,14 @@ public class RenterPortalSteps {
 
     @When("I fetch the item details")
     public void i_fetch_the_item_details() {
-        itemDetailsResponse = restTemplate.getForEntity(API + "/items/" + itemId, Map.class);
+        itemDetailsResponse = restTemplate.getForEntity(API + "/items/" + itemId, Object.class);
     }
 
     @Then("I should see the item details")
     public void i_should_see_the_item_details() {
         assertThat(itemDetailsResponse.getStatusCode().is2xxSuccessful()).isTrue();
-        Map body = itemDetailsResponse.getBody();
-        assertThat(body).isNotNull();
 
-        // Assert only non-image business fields
+        Map<?, ?> body = asMap(itemDetailsResponse.getBody(), "itemDetails");
         assertThat(body.get("id")).isNotNull();
         assertThat(String.valueOf(body.get("name"))).contains(runSuffix);
         assertThat(body.get("pricePerDay")).isNotNull();
@@ -222,10 +217,12 @@ public class RenterPortalSteps {
 
     @Then("I should be able to fetch the item reviews")
     public void i_should_be_able_to_fetch_the_item_reviews() {
-        itemReviewsResponse = restTemplate.getForEntity(API + "/reviews/item/" + itemId, List.class);
+        itemReviewsResponse = restTemplate.getForEntity(API + "/reviews/item/" + itemId, Object.class);
         assertThat(itemReviewsResponse.getStatusCode().is2xxSuccessful()).isTrue();
-        assertThat(itemReviewsResponse.getBody()).isNotNull();
-        // Don’t assert content count; item may have 0 reviews and that’s fine.
+
+        // Reviews endpoint should return a JSON array (possibly empty)
+        List<?> reviews = asList(itemReviewsResponse.getBody(), "itemReviews");
+        assertThat(reviews).isNotNull();
     }
 
     @Given("I am logged in as a renter")
@@ -243,8 +240,6 @@ public class RenterPortalSteps {
                 req,
                 Void.class
         );
-
-        // Integration test expects 201, but allow any 2xx
         assertThat(res.getStatusCode().is2xxSuccessful()).isTrue();
     }
 
@@ -263,7 +258,6 @@ public class RenterPortalSteps {
                 req,
                 Void.class
         );
-
         assertThat(res.getStatusCode().is2xxSuccessful()).isTrue();
     }
 
@@ -275,7 +269,6 @@ public class RenterPortalSteps {
 
     @Given("the item is available for the next 3 days")
     public void the_item_is_available_for_the_next_3_days() {
-        // Lightweight check: availability endpoint exists in your frontend usage
         HttpEntity<Void> req = new HttpEntity<>(headersForUser(renterId));
         ResponseEntity<Object> res = restTemplate.exchange(
                 API + "/items/" + itemId + "/availability",
@@ -283,8 +276,6 @@ public class RenterPortalSteps {
                 req,
                 Object.class
         );
-
-        // If endpoint exists, it should be 200. If not in your backend, replace this with your real check endpoint.
         assertThat(res.getStatusCode().is2xxSuccessful()).isTrue();
     }
 
@@ -303,27 +294,25 @@ public class RenterPortalSteps {
         body.put("cardCvc", "123");
 
         HttpEntity<Map<String, Object>> req = new HttpEntity<>(body, headersForUser(renterId));
+        ResponseEntity<Object> res = restTemplate.exchange(API + "/rentals", HttpMethod.POST, req, Object.class);
 
-        ResponseEntity<Map> res = restTemplate.exchange(API + "/rentals", HttpMethod.POST, req, Map.class);
         assertThat(res.getStatusCode().is2xxSuccessful()).isTrue();
 
-        Map responseBody = res.getBody();
-        assertThat(responseBody).isNotNull();
-
-        Object idObj = responseBody.get("id");
-        rentalId = toLongId(idObj, "rental.id");
+        Map<?, ?> root = asMap(res.getBody(), "createRental");
+        rentalId = toLongId(root.get("id"), "rental.id");
     }
 
     @Then("I should see the rental in my renter rentals list")
     public void i_should_see_the_rental_in_my_renter_rentals_list() {
         HttpEntity<Void> req = new HttpEntity<>(headersForUser(renterId));
-        ResponseEntity<List> res = restTemplate.exchange(API + "/rentals/renter", HttpMethod.GET, req, List.class);
+        ResponseEntity<Object> res = restTemplate.exchange(API + "/rentals/renter", HttpMethod.GET, req, Object.class);
 
         assertThat(res.getStatusCode().is2xxSuccessful()).isTrue();
-        assertThat(res.getBody()).isNotNull();
 
+        List<?> rentals = asList(res.getBody(), "renterRentals");
         boolean found = false;
-        for (Object o : res.getBody()) {
+
+        for (Object o : rentals) {
             if (o instanceof Map<?, ?> m) {
                 Object idObj = m.get("id");
                 if (idObj != null && String.valueOf(idObj).equals(String.valueOf(rentalId))) {
@@ -332,6 +321,7 @@ public class RenterPortalSteps {
                 }
             }
         }
+
         assertThat(found).isTrue();
     }
 }
