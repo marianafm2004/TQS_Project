@@ -1,17 +1,33 @@
-# --- Stage 1: Build the React App ---
-FROM node:18-alpine AS build
+# --- Stage 1: Build ---
+FROM node:18-alpine AS builder
 WORKDIR /app
 
-# Copy package.json and install dependencies
-COPY package.json package-lock.json ./
-RUN npm install -g pnpm && pnpm install
+# Install pnpm
+RUN npm install -g pnpm
 
-# Copy source code and build
+# Copy dependency files
+COPY package.json pnpm-lock.yaml* ./
+RUN pnpm install --frozen-lockfile
+
+# Copy the rest of the code and build
 COPY . .
 RUN pnpm run build
 
-# --- Stage 2: Serve with Nginx ---
-FROM nginx:alpine
+# --- Stage 2: Runner ---
+FROM node:18-alpine AS runner
+WORKDIR /app
 
-EXPOSE 80
-CMD ["-g", "daemon off;"]
+# Set environment to production
+ENV NODE_ENV=production
+
+# Copy ONLY what is necessary to run (keeps the image lightweight)
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/.next ./.next
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/package.json ./package.json
+
+# Next.js runs by default on port 3000
+EXPOSE 3000
+
+# Command to start the Next.js server
+CMD ["node_modules/.bin/next", "start"]
