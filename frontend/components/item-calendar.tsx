@@ -64,7 +64,10 @@ export default function ItemCalendar({
                 
                 // Filtrar e Mapear
                 const itemRentals = data
-                    .filter((r: any) => String(r.itemId) === String(itemId))
+                    .filter((r: any) => 
+                        String(r.itemId) === String(itemId) && 
+                        r.status !== 'CANCELLED'
+                    )
                     .map((r: any) => ({
                         id: String(r.id),
                         renterName: r.renterName || `User ${r.renterId}`,
