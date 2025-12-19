@@ -8,14 +8,14 @@ import java.time.Instant;
 
 public class ReviewDtos {
 
-    // Request para criar uma review (mantido)
+    // Request para criar uma review
     public record ReviewRequest(
             @NotNull Long rentalId,
             @NotNull @Min(1) @Max(5) Integer rating,
             @NotBlank String comment
     ) {}
 
-    // Resposta para a lista de reviews (ATUALIZADO)
+    // Resposta para a lista de reviews
     public record ReviewSummary(
             Long id,
             Long rentalId,
@@ -23,7 +23,6 @@ public class ReviewDtos {
             int rating,
             String comment,
             Instant createdAt,
-            // NOVOS CAMPOS PARA CONTEXTO
             String itemName, 
             Long itemId
     ) {}

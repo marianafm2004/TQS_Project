@@ -6,7 +6,7 @@ public class MessageDtos {
 
     public record SendMessageRequest(
             Long recipientId,
-            Long itemId, // Opcional (para saber sobre que item estão a falar)
+            Long itemId, 
             String content
     ) {}
 

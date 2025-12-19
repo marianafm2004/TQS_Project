@@ -33,7 +33,6 @@ public class ReviewService {
         this.userRepo = userRepo;
     }
 
-    // ... createReview (mantido)
 
     public ReviewSummary createReview(Long userId, ReviewRequest req) {
         Rental rental = rentalRepo.findById(req.rentalId())
@@ -91,7 +90,7 @@ public class ReviewService {
         itemRepo.save(item);
     }
     
-    // NOVO MÉTODO: Calcula e atualiza a média do OWNER (mantido)
+    // Calcula e atualiza a média do OWNER 
     private void updateOwnerRating(AppUser owner) {
         List<Item> items = itemRepo.findByOwner(owner);
 
@@ -122,14 +121,14 @@ public class ReviewService {
         userRepo.save(owner);
     }
 
-    // Método para obter reviews por Item (mantido)
+    // Método para obter reviews por Item 
     public List<ReviewSummary> getReviewsByItem(Long itemId) {
         return reviewRepo.findByItemIdOrderByCreatedAtDesc(itemId).stream()
                 .map(this::toSummary)
                 .toList();
     }
 
-    // NOVO MÉTODO: Obtém todas as reviews deixadas pelo Utilizador
+    // Obtém todas as reviews deixadas pelo Utilizador
     public List<ReviewSummary> getReviewsByUser(Long userId) {
         // Criar este método no ReviewRepository: findByRenterIdOrderByCreatedAtDesc
         return reviewRepo.findByRenterIdOrderByCreatedAtDesc(userId).stream()
@@ -137,7 +136,7 @@ public class ReviewService {
                 .toList();
     }
 
-    // NOVO MÉTODO: Obtém a review de um Utilizador para um Item específico
+    // Obtém a review de um Utilizador para um Item específico
     public ReviewSummary getReviewByItemAndUser(Long itemId, Long userId) {
         Review review = reviewRepo.findByItemIdAndRenterId(itemId, userId)
                 .orElseThrow(() -> new IllegalArgumentException("Review not found for this user and item."));
@@ -147,9 +146,8 @@ public class ReviewService {
 
     private ReviewSummary toSummary(Review r) {
         AppUser reviewer = authService.getUserOrThrow(r.getRenterId());
-        Item item = itemRepo.findById(r.getItemId()).orElse(null); // Optional: para obter o nome do item
-        
-        // Mapeamento melhorado para incluir o nome do item (necessário para MyReviewsPage)
+        Item item = itemRepo.findById(r.getItemId()).orElse(null); // Para obter o nome do item
+
         return new ReviewSummary(
             r.getId(),
             r.getRentalId(),

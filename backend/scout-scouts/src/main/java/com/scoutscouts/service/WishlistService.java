@@ -23,7 +23,7 @@ public class WishlistService {
         this.itemRepository = itemRepository;
     }
 
-    // --- Lógica de Adicionar (POST) ---
+    // Lógica de POST
     public void addItemToWishlist(Long renterId, Long itemId) {
         // 1. Criar a chave composta
         WishlistItemId id = new WishlistItemId(renterId, itemId);
@@ -49,7 +49,7 @@ public class WishlistService {
         wishlistRepository.save(wishlistItem);
     }
 
-    // --- Lógica de Remover (DELETE) ---
+    // Lógica de DELETE
     public void removeItemFromWishlist(Long renterId, Long itemId) {
         WishlistItemId id = new WishlistItemId(renterId, itemId);
         
@@ -58,7 +58,7 @@ public class WishlistService {
         }
     }
     
-    // --- Lógica de Listar IDs (GET) ---
+    // Lógica de GET
     public List<String> getWishlistItemIdsByRenter(Long renterId) {
         return wishlistRepository.findByIdRenterId(renterId).stream()
                 .map(item -> item.getItem().getId().toString())

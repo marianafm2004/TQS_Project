@@ -35,9 +35,7 @@ public class RentalController {
         return ResponseEntity.ok(rentalService.processRentalDecision(userId, rentalId, decision));
     }
 
-    // --- NOVOS ENDPOINTS DE CUSTÓDIA ---
 
-    // 1. Owner deixa o item (Drop-off)
     @PostMapping("/{rentalId}/drop-off")
     public ResponseEntity<RentalDetails> dropOffItem(
             @RequestHeader("X-User-Id") Long userId,
@@ -62,14 +60,13 @@ public class RentalController {
         return ResponseEntity.ok(rentalService.processReturn(userId, rentalId, request));
     }
 
-    // 4. Owner finaliza o aluguer (permite review)
     @PostMapping("/{rentalId}/complete")
     public ResponseEntity<RentalDetails> completeRental(
             @RequestHeader("X-User-Id") Long userId,
             @PathVariable Long rentalId) {
     return ResponseEntity.ok(rentalService.completeRental(userId, rentalId));
 }
-    // -----------------------------------
+
 
     // Get my rentals (as a renter)
     @GetMapping("/renter")

@@ -1,5 +1,3 @@
-//A simplified version for this first iteration
-
 package com.scoutscouts.service;
 
 import com.scoutscouts.model.AppUser;
@@ -60,7 +58,7 @@ public class AuthService {
             throw new IllegalArgumentException("Invalid email or password");
         }
     
-        // Verificar se usuário está ativo
+        // Verificar se o utilizador está ativo
         if (!user.isActive()) {
             throw new IllegalArgumentException("Account is deactivated");
         }

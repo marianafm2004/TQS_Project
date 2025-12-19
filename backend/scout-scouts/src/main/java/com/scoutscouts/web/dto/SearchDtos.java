@@ -17,7 +17,7 @@ public class SearchDtos {
             String searchTerm
     ) {}
 
-    // Record for search response - IMPORTANTE: Usar List<ItemDtos.ItemSummary>
+    // Record for search response
     public record SearchResponse(
             List<ItemDtos.ItemSummary> items,
             int totalCount,

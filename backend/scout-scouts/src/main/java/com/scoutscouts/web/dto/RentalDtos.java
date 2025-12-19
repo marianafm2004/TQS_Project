@@ -57,8 +57,7 @@ public class RentalDtos {
             Long cancelledBy
     ) {}
 
-    // --- AQUI ESTAVA O PROBLEMA ---
-    // Detalhes completos (Adicionei os campos em falta)
+
     public record RentalDetails(
             Long id,
             Long itemId,
@@ -85,23 +84,21 @@ public class RentalDtos {
             List<String> renterReturnProofImages,
             String returnNotes,
             boolean renterConfirmedCondition,
-            
-            // --- TIMESTAMPS CORRIGIDOS ---
-            // Adicionei createdAt, updatedAt, completedAt e cancelledAt
-            Instant createdAt,    // OBRIGATÓRIO para "Request Created"
+
+            Instant createdAt,    
             Instant updatedAt,    // Fallback geral
             Instant droppedOffAt,
             Instant pickedUpAt,
             Instant returnedAt,
             Instant completedAt,  // Para "Rental Completed"
             Instant cancelledAt,  // Para "Rental Cancelled"
-            // -----------------------------
+
             
             String cancellationReason,
             int daysRented,
             boolean canReview,
             boolean canCancel,
-            Long cancelledBy // Útil ter também quem cancelou nos detalhes
+            Long cancelledBy 
     ) {}
 
     public record RentalDecision(

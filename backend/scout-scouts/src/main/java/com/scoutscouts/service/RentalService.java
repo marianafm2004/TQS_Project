@@ -130,7 +130,7 @@ public class RentalService {
         return toDetails(rental);
     }
 
-    // --- CUSTODY CHAIN METHODS ---
+    // CUSTODY CHAIN METHODS
 
     public RentalDetails processDropOff(Long userId, Long rentalId, RentalDropOffRequest req) {
         Rental rental = rentalRepo.findById(rentalId)
@@ -232,7 +232,7 @@ public class RentalService {
         return toDetails(rental);
     }
 
-    // --- HELPERS & QUERIES ---
+    // HELPERS & QUERIES
 
     public List<RentalSummary> getActiveRentalsByOwner(Long ownerId) {
         AppUser owner = authService.getUserOrThrow(ownerId);

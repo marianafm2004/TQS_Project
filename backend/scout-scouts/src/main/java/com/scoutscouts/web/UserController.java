@@ -53,7 +53,6 @@ public class UserController {
             @PathVariable Long userId,
             @RequestHeader("X-User-Id") Long requestUserId,
             @RequestBody UpdateProfileRequest request) {
-        // Verificar se o usuário está atualizando seu próprio perfil
         if (!userId.equals(requestUserId)) {
             return ResponseEntity.status(403).build();
         }

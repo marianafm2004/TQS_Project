@@ -37,7 +37,7 @@ public class DashboardService {
         this.rentalService = rentalService;
     }
 
-    // --- 1. ESTATÍSTICAS GLOBAIS PARA ADMIN ---
+    // 1. ESTATÍSTICAS GLOBAIS PARA ADMIN
 
     public AdminStats getAdminStats(Long userId) {
         authService.verifyAdmin(userId); 
@@ -67,7 +67,7 @@ public class DashboardService {
             avgRatingPlatform = sumRatings.divide(BigDecimal.valueOf(ratedUsers), 2, RoundingMode.HALF_UP);
         }
         
-        // 4. CORREÇÃO DE RECEITA: Somar TotalPrice APENAS dos alugueres COMPLETOS
+        // 4. CORREÇÃO DE RECEITA: Somar TotalPrice apenas dos alugueres completos
         
         BigDecimal totalGrossCompleted = rentalRepo.sumTotalPriceByStatus(RentalStatus.COMPLETED);
         
@@ -93,14 +93,14 @@ public class DashboardService {
         );
     }
     
-    // --- 2. HISTÓRICO DE ALUGUER POR ITEM (PARA ADMIN) ---
+    // 2. HISTÓRICO DE ALUGUER POR ITEM (PARA ADMIN)
 
     public ItemRentalsHistory getItemRentalHistory(Long itemId) {
         // 1. Buscar o Item
         com.scoutscouts.model.Item item = itemRepository.findById(itemId)
             .orElseThrow(() -> new IllegalArgumentException("Item not found."));
 
-        // 2. Buscar TODOS os alugueres do item (Usando RentalService injetado)
+        // 2. Buscar todos os alugueres do item (Utilizando RentalService injetado)
         java.util.List<RentalDtos.RentalSummary> itemRentals = 
             rentalService.getAllRentalsByItem(item.getId()); 
 
@@ -115,12 +115,12 @@ public class DashboardService {
         );
     }
     
-    // --- 3. PLACEHOLDERS PARA DASHBOARDS (Locador/Proprietário) ---
+    // 3. PLACEHOLDERS PARA DASHBOARDS (Locador/Proprietário) 
 
     public RenterDashboard getRenterDashboard(Long renterId) {
         authService.getUserOrThrow(renterId);
         
-        // Lógica para filtrar alugueres reais do Renter aqui...
+        // Lógica para filtrar alugueres reais do Renter aqui
         
         return new RenterDashboard(
             List.of(), // pending
@@ -134,7 +134,7 @@ public class DashboardService {
     public OwnerDashboard getOwnerDashboard(Long ownerId) {
         authService.getUserOrThrow(ownerId);
         
-        // Lógica para filtrar pedidos de aluguer reais para o Owner aqui...
+        // Lógica para filtrar pedidos de aluguer reais para o Owner aqui
         
         return new OwnerDashboard(
             List.of(), // pendingRequests
@@ -143,7 +143,7 @@ public class DashboardService {
         );
     }
 
-    // --- 4. DTOs INTERNOS DO DASHBOARD ---
+    // 4. DTOs INTERNOS DO DASHBOARD
 
     public record RenterDashboard(
             List<RentalSummary> pending,

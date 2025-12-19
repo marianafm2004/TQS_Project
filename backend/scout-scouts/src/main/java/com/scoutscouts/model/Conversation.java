@@ -14,11 +14,11 @@ public class Conversation {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // --- ALTERAÇÃO AQUI: optional = true, nullable = true ---
+
     @ManyToOne(optional = true, fetch = FetchType.LAZY)
     @JoinColumn(name = "item_id", nullable = true)
     private Item item;
-    // --------------------------------------------------------
+
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id")
