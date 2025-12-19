@@ -5,4 +5,4 @@ scrape_configs:
   - job_name: 'scoutscouts-backend'
     metrics_path: '/actuator/prometheus'
     static_configs:
-      - targets: ['app:8080']  
+      - targets: ['backend:8080']  
