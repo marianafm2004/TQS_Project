@@ -16,7 +16,7 @@ interface OwnerProfileData {
   ratingCount: number
   role: string
   verifiedOwner: boolean
-  notificationsEnabled: boolean
+
 }
 
 interface OwnerProfileViewProps {
@@ -37,7 +37,6 @@ export default function OwnerProfileView({ onClose }: OwnerProfileViewProps) {
     phone: "",
     location: "",
     bio: "",
-    notificationsEnabled: false
   })
   
   const [activeTab, setActiveTab] = useState<"profile" | "settings">("profile")
@@ -68,7 +67,7 @@ export default function OwnerProfileView({ onClose }: OwnerProfileViewProps) {
         phone: data.phone || '',
         location: data.location || '',
         bio: data.bio || '',
-        notificationsEnabled: data.notificationsEnabled || false
+      
       })
     } catch (err: any) {
       console.error('Error fetching profile:', err)
@@ -318,7 +317,7 @@ export default function OwnerProfileView({ onClose }: OwnerProfileViewProps) {
                           phone: profile.phone || '',
                           location: profile.location || '',
                           bio: profile.bio || '',
-                          notificationsEnabled: profile.notificationsEnabled
+                         
                         })
                         setIsEditing(false)
                         setError(null)
@@ -405,28 +404,8 @@ export default function OwnerProfileView({ onClose }: OwnerProfileViewProps) {
           {/* Settings Tab */}
           {activeTab === "settings" && (
             <div className="space-y-8 animate-in slide-in-from-right-2 duration-300">
-              <div>
-                <h3 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
-                    <span>Notifications</span>
-                    <div className="h-px flex-1 bg-border"></div>
-                </h3>
-                <div className="space-y-3">
-                  <label className="flex items-start gap-4 p-4 rounded-xl border border-border hover:bg-muted/30 transition-all cursor-pointer group">
-                    <div className="pt-1">
-                        <input
-                        type="checkbox"
-                        checked={editData.notificationsEnabled}
-                        onChange={(e) => handleEditChange("notificationsEnabled", e.target.checked)}
-                        className="w-5 h-5 rounded border-input text-primary focus:ring-primary cursor-pointer accent-primary"
-                        />
-                    </div>
-                    <div>
-                      <p className="font-semibold text-foreground group-hover:text-primary transition-colors">Enable Email Notifications</p>
-                      <p className="text-sm text-muted-foreground mt-1">Receive alerts for new rental requests, messages, and system updates.</p>
-                    </div>
-                  </label>
-                </div>
-              </div>
+              
+             
 
               <div>
                 <h3 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
