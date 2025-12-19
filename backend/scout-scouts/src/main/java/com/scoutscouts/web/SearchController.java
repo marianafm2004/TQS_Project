@@ -1,6 +1,7 @@
 package com.scoutscouts.web;
 
 import com.scoutscouts.service.SearchService;
+import com.scoutscouts.service.SearchServiceInterface;
 import com.scoutscouts.web.dto.ItemDtos.ItemSummary;
 import com.scoutscouts.web.dto.SearchDtos;
 import org.springframework.format.annotation.DateTimeFormat;
