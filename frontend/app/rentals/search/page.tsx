@@ -368,15 +368,7 @@ export default function SearchPage() {
             </div>
 
             <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
-                <label className="flex items-center gap-2 cursor-pointer select-none px-3 py-2 rounded hover:bg-muted transition-colors">
-                    <input 
-                        type="checkbox" 
-                        checked={showAvailableOnly}
-                        onChange={(e) => setShowAvailableOnly(e.target.checked)}
-                        className="w-4 h-4 text-primary rounded border-gray-300 focus:ring-primary"
-                    />
-                    <span className="text-sm font-medium">Available only</span>
-                </label>
+                
 
                 <div className="relative">
                     <SlidersHorizontal className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
