@@ -280,29 +280,7 @@ export default function ProfileView({ onClose }: ProfileViewProps) {
             )}
           </div>
 
-          {/* Settings */}
-          {isEditing && (
-            <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={editData.notificationsEnabled}
-                  onChange={(e) => setEditData({ ...editData, notificationsEnabled: e.target.checked })}
-                  className="w-4 h-4 text-primary"
-                />
-                <span className="text-sm">Enable notifications</span>
-              </label>
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={editData.privateProfile}
-                  onChange={(e) => setEditData({ ...editData, privateProfile: e.target.checked })}
-                  className="w-4 h-4 text-primary"
-                />
-                <span className="text-sm">Private profile</span>
-              </label>
-            </div>
-          )}
+          
 
           {/* Member Since */}
           <div>
