@@ -16,9 +16,9 @@ import java.util.List;
 @CrossOrigin(origins = "*")
 public class SearchController {
 
-    private final SearchService searchService;
+    private final SearchServiceInterface searchService;
 
-    public SearchController(SearchService searchService) {
+    public SearchController(SearchServiceInterface searchService) {
         this.searchService = searchService;
     }
 
