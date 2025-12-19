@@ -66,7 +66,7 @@ export default function ItemCalendar({
                 const itemRentals = data
                     .filter((r: any) => 
                         String(r.itemId) === String(itemId) && 
-                        r.status !== 'CANCELLED'
+                        
                     )
                     .map((r: any) => ({
                         id: String(r.id),
@@ -117,7 +117,7 @@ export default function ItemCalendar({
     const rental = localRentals.find((r) => {
       const start = normalize(r.startDate)
       const end = normalize(r.endDate)
-      return checkDate >= start && checkDate <= end
+      return checkDate >= start && checkDate <= end && r.status !== 'CANCELLED'
     })
 
     if (rental) {
