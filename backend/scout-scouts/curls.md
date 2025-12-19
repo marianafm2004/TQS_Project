@@ -1,8 +1,8 @@
-# 🚀 Documentação Completa da API ScoutScouts
+#  Documentação Completa da API ScoutScouts
 
-## 📋 Índice
+##  Índice
 1. [Autenticação](#autenticação)
-2. [Usuários](#usuários)
+2. [Utilizadores](#utilizadores)
 3. [Administração](#administração)
 4. [Itens](#itens)
 5. [Categorias](#categorias)
@@ -13,9 +13,9 @@
 
 ---
 
-## 🔐 Autenticação
+##  Autenticação
 
-### Registro de Novo Usuário
+### Registro de Novo Utilizador
 ```bash
 curl -X POST "http://localhost:8080/auth/register" \
   -H "Content-Type: application/json" \
@@ -65,14 +65,14 @@ curl -X POST "http://localhost:8080/auth/login" \
 
 ---
 
-## 👤 Usuários
+##  Utilizadores
 
 ### Obter Meu Perfil
 ```bash
 curl -H "X-User-Id: 1" "http://localhost:8080/api/users/me"
 ```
 
-### Obter Perfil Público de Outro Usuário
+### Obter Perfil Público de Outro Utilizador
 ```bash
 curl "http://localhost:8080/api/users/1/profile"
 ```
@@ -116,14 +116,14 @@ curl -X PATCH -H "Content-Type: application/json" \
 
 ---
 
-## 👑 Administração
+##  Administração
 
-### 9.1 Listar Todos os Usuários (ADMIN apenas)
+### 9.1 Listar Todos os Utilizadores (ADMIN apenas)
 ```bash
 curl -H "X-User-Id: 8" "http://localhost:8080/api/admin/users"
 ```
 
-### 9.2 Filtrar Usuários por Role
+### 9.2 Filtrar Utilizadores por Role
 ```bash
 # Apenas OWNERS
 curl -H "X-User-Id: 8" "http://localhost:8080/api/admin/users?role=OWNER"
@@ -135,7 +135,7 @@ curl -H "X-User-Id: 8" "http://localhost:8080/api/admin/users?role=RENTER"
 curl -H "X-User-Id: 8" "http://localhost:8080/api/admin/users?role=ADMIN"
 ```
 
-### 9.3 Buscar Usuários por Nome ou Email
+### 9.3 Buscar Utilizadores por Nome ou Email
 ```bash
 # Buscar "Maria"
 curl -H "X-User-Id: 8" "http://localhost:8080/api/admin/users?search=Maria"
@@ -144,12 +144,12 @@ curl -H "X-User-Id: 8" "http://localhost:8080/api/admin/users?search=Maria"
 curl -H "X-User-Id: 8" "http://localhost:8080/api/admin/users?search=@example.com"
 ```
 
-### 9.4 Ver Detalhes de Usuário Específico
+### 9.4 Ver Detalhes de Utilizadores Específico
 ```bash
 curl -H "X-User-Id: 8" "http://localhost:8080/api/admin/users/1"
 ```
 
-### 9.5 Desativar Usuário (ÚNICA OPERAÇÃO PERMITIDA)
+### 9.5 Desativar Utilizador (ÚNICA OPERAÇÃO PERMITIDA)
 ```bash
 curl -X PUT -H "Content-Type: application/json" \
   -H "X-User-Id: 8" \
@@ -158,8 +158,8 @@ curl -X PUT -H "Content-Type: application/json" \
 ```
 
 **NOTA:** Admin NÃO PODE:
-- Reativar usuários
-- Mudar role dos usuários
+- Reativar utilizadores
+- Mudar role dos utilizadores
 - Mudar verifiedOwner status
 
 ### 9.8 Estatísticas da Plataforma
@@ -181,7 +181,7 @@ curl -H "X-User-Id: 8" "http://localhost:8080/api/admin/stats"
 
 ---
 
-## 🏕️ Itens
+##  Itens
 
 ### Listar Todos os Itens Visíveis (Marketplace)
 ```bash
@@ -205,7 +205,7 @@ curl "http://localhost:8080/api/items/location/Lisboa"
 
 ### Itens de um Owner Específico
 ```bash
-# Itens do usuário com ID 1
+# Itens do utilizador com ID 1
 curl "http://localhost:8080/api/owners/1/items"
 ```
 
@@ -300,7 +300,7 @@ curl -X PATCH -H "X-User-Id: 1" \
 
 ---
 
-## 📂 Categorias
+##  Categorias
 
 ### Listar Todas as Categorias
 ```bash
@@ -329,7 +329,7 @@ curl -X POST -H "Content-Type: application/json" \
 
 ---
 
-## 🔍 Busca
+##  Busca
 
 ### Busca Avançada de Itens
 ```bash
@@ -352,7 +352,7 @@ curl "http://localhost:8080/api/search/items?startDate=2024-06-01&endDate=2024-0
 
 ---
 
-## 📊 Dashboard
+##  Dashboard
 
 ### Dashboard do Renter
 ```bash
@@ -366,7 +366,7 @@ curl -H "X-User-Id: 1" "http://localhost:8080/api/dashboard/owner"
 
 ---
 
-## 📅 Disponibilidade e Preços
+##  Disponibilidade e Preços
 
 ### Obter Disponibilidade de um Item
 ```bash
@@ -447,7 +447,7 @@ curl "http://localhost:8080/api/items/1/price-availability/check?startDate=2024-
 
 ---
 
-## 🩺 Health Check
+##  Health Check
 
 ### Verificar Saúde da API
 ```bash
@@ -456,7 +456,7 @@ curl "http://localhost:8080/api/health"
 
 ---
 
-## 📝 Status Codes Comuns
+##  Status Codes Comuns
 
 - `200 OK` - Sucesso
 - `201 Created` - Recurso criado
@@ -469,17 +469,17 @@ curl "http://localhost:8080/api/health"
 
 ---
 
-## ⚠️ Notas Importantes
+##  Notas Importantes
 
 1. **Autenticação**: Use `X-User-Id` header para operações autenticadas
-2. **Admin ID**: O usuário admin tem ID 8 no seu sistema
+2. **Admin ID**: O utilizador admin tem ID 8 no seu sistema
 3. **Datas**: Sempre usar formato ISO: `YYYY-MM-DD`
 4. **Preços**: Usar decimal com 2 casas (ex: 15.00)
 5. **Roles**: Valores válidos: `RENTER`, `OWNER`, `ADMIN`
 
 ---
 
-## 🔄 Exemplo de Fluxo Completo
+##  Exemplo de Fluxo Completo
 
 ### 1. Registro e Login:
 ```bash
@@ -488,7 +488,7 @@ curl -X POST "http://localhost:8080/auth/register" \
   -H "Content-Type: application/json" \
   -d '{"fullName":"Maria","email":"maria@example.com","password":"123456","role":"OWNER"}'
 
-# Login (obter ID do usuário)
+# Login (obter ID do utilizador)
 curl -X POST "http://localhost:8080/auth/login" \
   -H "Content-Type: application/json" \
   -d '{"email":"maria@example.com","password":"123456"}'
@@ -516,7 +516,7 @@ curl "http://localhost:8080/api/search/items?location=Porto&maxPrice=15"
 
 ---
 
-## 🐛 Troubleshooting
+##  Troubleshooting
 
 ### Erro: "Column does not exist"
 ```bash
@@ -541,4 +541,4 @@ curl -H "X-User-Id: 8" "http://localhost:8080/api/admin/users"
 
 ---
 
-**✅ API Pronta para Uso!**
+**API Pronta para Uso!**

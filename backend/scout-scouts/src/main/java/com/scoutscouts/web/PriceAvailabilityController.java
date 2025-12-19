@@ -88,7 +88,6 @@ public class PriceAvailabilityController {
         String message = available ? "Available" : "Not available for the selected dates";
         
         if (available) {
-            // In a real implementation, you would fetch the item and calculate price
             totalPrice = BigDecimal.ZERO; // Placeholder
         }
         

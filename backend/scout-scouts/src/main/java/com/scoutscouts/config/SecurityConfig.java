@@ -28,7 +28,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/categories/**").permitAll() // Public categories
                 .requestMatchers("/api/owners/**").permitAll() // Public owner profiles
                 .requestMatchers("/api/my-items").permitAll() // Owner items (usa X-User-Id)
-                .anyRequest().permitAll() // ← MUDADO: Permite tudo por enquanto
+                .anyRequest().permitAll() 
             );
 
         return http.build();

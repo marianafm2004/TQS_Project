@@ -27,14 +27,13 @@ const BASE_URL = __ENV.API_URL || 'http://localhost:8080';
 export default function () {
     const uniqueId = randomString(6);
     const email = `scout_${uniqueId}@test.com`;
-    const password = 'Password123!'; // Tem mais de 8 caracteres conforme o teu @Size
+    const password = 'Password123!'; // Tem mais de 8 caracteres conforme o @Size
 
     const params = {
         headers: { 'Content-Type': 'application/json' },
     };
 
-    // --- Passo 1: Registo ---
-    // Batendo certo com o teu RegisterRequest
+    // Passo 1: Registo
     const registerPayload = JSON.stringify({
         fullName: `Scout Tester ${uniqueId}`,
         email: email,
@@ -51,8 +50,7 @@ export default function () {
 
     sleep(1);
 
-    // --- Passo 2: Login ---
-    // Batendo certo com o teu LoginRequest
+    // Passo 2: Login
     const loginPayload = JSON.stringify({
         email: email,
         password: password,
@@ -65,8 +63,6 @@ export default function () {
         'user logado tem email certo': (r) => r.json('user.email') === email,
     });
 
-    // NOTA: Como o teu AuthResponse não tem token (pelo que mostraste no DTO),
-    // os passos seguintes de pedidos autenticados foram removidos para não dar erro.
     
     sleep(2);
 }

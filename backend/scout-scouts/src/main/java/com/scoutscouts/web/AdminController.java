@@ -12,7 +12,7 @@ import com.scoutscouts.web.dto.AdminDtos.AdminUserSummary;
 import com.scoutscouts.web.dto.AdminDtos.UserDeactivationRequest;
 import com.scoutscouts.web.dto.ItemDtos.ItemSummary;
 import com.scoutscouts.web.dto.RentalDtos.RentalSummary;
-import com.scoutscouts.web.dto.AdminDtos.ItemRentalsHistory; // ESTE É O CORRETO!
+import com.scoutscouts.web.dto.AdminDtos.ItemRentalsHistory; 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -47,13 +47,11 @@ public class AdminController {
         return user;
     }
 
-    // --- 📊 ESTATÍSTICAS ---
     @GetMapping("/stats")
     public ResponseEntity<AdminStats> getPlatformStats(@RequestHeader("X-User-Id") Long adminId) {
         return ResponseEntity.ok(dashboardService.getAdminStats(adminId));
     }
 
-    // --- 👤 GESTÃO DE UTILIZADORES ---
     @GetMapping("/users")
     public ResponseEntity<List<AdminUserSummary>> getAllUsersList(@RequestHeader("X-User-Id") Long userId) {
         return ResponseEntity.ok(userService.getAllUsers(userId));
@@ -67,7 +65,6 @@ public class AdminController {
         return ResponseEntity.ok(userService.setUserActiveStatus(userId, targetUserId, request.setActive()));
     }
 
-    // --- 🕵️‍♂️ DETALHES ESPECÍFICOS (PERFIL E HISTÓRICO) ---
 
     // 1. Ver Detalhes do User (Genérico)
     @GetMapping("/users/{userId}")
@@ -96,26 +93,22 @@ public class AdminController {
         verifyAdmin(adminId);
         return ResponseEntity.ok(itemService.listByOwner(userId));
     }
-    
-    // 4. NOVO: Histórico de Aluguer por Item (USADO NA ADMIN FRONTEND)
+    // 4. Ver Histórico de Alugueres de um Item Específico
     @GetMapping("/items/{itemId}/rentals")
     public ResponseEntity<ItemRentalsHistory> getItemRentalHistory(
             @RequestHeader("X-User-Id") Long adminId,
             @PathVariable Long itemId) {
         
         verifyAdmin(adminId);
-        // O tipo de retorno agora corresponde ao que o DashboardService devolve
         return ResponseEntity.ok(dashboardService.getItemRentalHistory(itemId));
     }
 
 
-    // --- 📦 GESTÃO GERAL ---
     @GetMapping("/items")
     public ResponseEntity<List<ItemSummary>> getAllItems(@RequestHeader("X-User-Id") Long adminId) {
         return ResponseEntity.ok(itemService.getAllItemsForAdmin(adminId));
     }
     
-    // --- DTOs (Internos/Locais) ---
     
     private UserResponse toUserResponse(AppUser user) {
         return new UserResponse(

@@ -40,7 +40,7 @@ public class CategoryController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // Create category (admin only ideally)
+    // Create category 
     @PostMapping
     public ResponseEntity<Category> create(@RequestBody CategoryRequest request) {
         Category category = new Category();

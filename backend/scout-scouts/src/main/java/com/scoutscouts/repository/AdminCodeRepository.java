@@ -10,7 +10,7 @@ public interface AdminCodeRepository extends JpaRepository<AdminCode, Long> {
     // Usar o nome do campo na Entity (active), não o nome da coluna
     Optional<AdminCode> findFirstByActiveTrue();
     
-    // Ou usar @Query se preferires
+    // Ou usar @Query
     @Query("SELECT ac FROM AdminCode ac WHERE ac.active = true")
     Optional<AdminCode> findActiveCode();
 }

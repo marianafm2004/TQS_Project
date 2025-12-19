@@ -51,7 +51,6 @@ public class AvailabilityController {
         }).toList());
     }
 
-    // --- ADICIONAR (Merge Inteligente) ---
     @PostMapping
     public ResponseEntity<Void> addAvailability(
             @PathVariable Long itemId,
@@ -86,7 +85,6 @@ public class AvailabilityController {
         return ResponseEntity.ok().build();
     }
 
-    // --- REMOVER (Corte Inteligente + Segurança) ---
     @DeleteMapping("/dates")
     public ResponseEntity<Object> removeDates(
             @PathVariable Long itemId,
@@ -96,9 +94,7 @@ public class AvailabilityController {
         
         Item item = itemRepo.findById(itemId).orElseThrow(() -> new IllegalArgumentException(ITEM_NOT_FOUND));
         if (!item.getOwner().getId().equals(userId)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-        
-        // 1. SEGURANÇA: Verificar se há alugueres no intervalo a remover
-        // (Impede o "contra-ataque" de remover datas vendidas)
+
         List<Rental> conflicts = rentalRepo.findByItemAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
                 item, endDate, startDate);
         
@@ -111,8 +107,7 @@ public class AvailabilityController {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("error", "Cannot remove dates: Active rentals exist in this period."));
         }
-        
-        // 2. LÓGICA DE CORTE (Backend faz o trabalho duro)
+
         List<ItemAvailability> existing = availabilityRepo.findByItemAndStatus(item, AvailabilityStatus.AVAILABLE);
         List<LocalDate[]> newPeriods = new ArrayList<>();
         
@@ -136,8 +131,7 @@ public class AvailabilityController {
                 newPeriods.add(new LocalDate[]{endDate.plusDays(1), end});
             }
         }
-        
-        // 3. Salvar o resultado
+
         availabilityRepo.deleteAll(existing);
         for (LocalDate[] range : newPeriods) {
             ItemAvailability ia = new ItemAvailability(item, range[0], range[1]);

@@ -109,9 +109,8 @@ public class UserService {
         return toProfileResponse(user);
     }
 
-    // ... (Dentro da classe UserService) ...
 
-    // NOVO MÉTODO: Listar todos os utilizadores (Apenas para Admin)
+    // Listar todos os utilizadores (Apenas para Admin)
     @Transactional(readOnly = true)
     public List<AdminUserSummary> getAllUsers(Long requestingUserId) {
         authService.verifyAdmin(requestingUserId); 
@@ -121,7 +120,7 @@ public class UserService {
                 .toList();
     }
 
-    // NOVO MÉTODO: Desativar/Ativar utilizador (Apenas para Admin)
+    // Desativar/Ativar utilizador (Apenas para Admin)
     public AdminUserSummary setUserActiveStatus(Long requestingUserId, Long targetUserId, boolean isActive) {
         authService.verifyAdmin(requestingUserId); 
         

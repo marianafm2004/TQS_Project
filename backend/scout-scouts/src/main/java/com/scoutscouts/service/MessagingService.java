@@ -114,7 +114,7 @@ public class MessagingService {
 
         // Criar nova
         Conversation c = new Conversation();
-        c.setOwner(user1); // Arbitrário, o iniciador fica como "owner" da thread
+        c.setOwner(user1); 
         c.setRenter(user2);
         
         if (itemId != null) {

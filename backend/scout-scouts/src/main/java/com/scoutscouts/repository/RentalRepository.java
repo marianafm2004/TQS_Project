@@ -51,7 +51,7 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
     @Query("SELECT SUM(r.totalPrice) FROM Rental r WHERE r.status = :status")
     BigDecimal sumTotalPriceByStatus(@Param("status") RentalStatus status);
 
-    // Soma por Dono (Owner Dashboard) - CORREÇÃO AQUI
+    // Soma por Dono (Owner Dashboard) 
     @Query("SELECT SUM(r.totalPrice) FROM Rental r WHERE r.owner.id = :ownerId AND r.status = :status")
     BigDecimal sumTotalPriceByOwnerAndStatus(@Param("ownerId") Long ownerId, @Param("status") RentalStatus status);
     

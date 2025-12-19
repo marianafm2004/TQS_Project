@@ -20,11 +20,9 @@ public class Review {
 
     @Column(name = "renter_id", nullable = false)
     private Long renterId;
-    
-    // --- CAMPO CORRIGIDO QUE FALTAVA ---
+
     @Column(name = "rental_id", nullable = false)
     private Long rentalId;
-    // ------------------------------------
 
     @Column(name = "rating", nullable = false)
     private int rating;
@@ -39,7 +37,7 @@ public class Review {
         // Required by JPA
     }
 
-    // --- GETTERS E SETTERS ---
+    //GETTERS E SETTERS
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -53,10 +51,8 @@ public class Review {
     public Long getRenterId() { return renterId; }
     public void setRenterId(Long renterId) { this.renterId = renterId; }
 
-    // --- GETTER/SETTER PARA RENTAL_ID ---
     public Long getRentalId() { return rentalId; }
     public void setRentalId(Long rentalId) { this.rentalId = rentalId; }
-    // ------------------------------------
 
     public int getRating() { return rating; }
     public void setRating(int rating) { 

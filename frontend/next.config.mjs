@@ -9,18 +9,17 @@ const nextConfig = {
   remotePatterns: [
     {
       protocol: 'https',
-      hostname: 'omeuj.b-cdn.net', // Exemplo do seu domínio de teste anterior
+      hostname: 'omeuj.b-cdn.net', 
     },
     {
       protocol: 'https',
-      hostname: 'encrypted-tbn0.gstatic.com', // Exemplo do seu domínio de teste anterior
+      hostname: 'encrypted-tbn0.gstatic.com', 
     },
     {
-      protocol: 'http', // Se usar http
-      hostname: 'localhost', // Se o backend for localhost:8080 (verifique a porta)
+      protocol: 'http', 
+      hostname: 'localhost', 
       port: '8080',
     },
-    // ADICIONE AQUI O DOMÍNIO ONDE AS SUAS IMAGENS ESTÃO HOSTED
   ],
 }
 

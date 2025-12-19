@@ -98,7 +98,7 @@ public class ItemService {
             throw new IllegalStateException("Access denied: Admin only");
         }
 
-        // Retorna TODOS os itens (incluindo INACTIVE se existirem)
+        // Retorna todos os itens (incluindo INACTIVE se existirem)
         // Ordenados por Owner para facilitar a tua visualização "organizada"
         return itemRepo.findAll().stream()
                 .sorted(Comparator.comparing((Item i) -> i.getOwner().getFullName())
@@ -111,7 +111,7 @@ public class ItemService {
         logger.info("Owner ID: {}", ownerId);
         logger.info("Item name: {}", req.name());
         
-        // DECLARAR owner FORA DO TRY
+        // DECLARAR owner fora do try
         AppUser owner = null;
         
         try {
@@ -141,7 +141,7 @@ public class ItemService {
                     .orElseThrow(() -> new IllegalArgumentException(CATEGORY_NOT_FOUND));
         }
 
-        // Create item - AGORA owner ESTÁ DISPONÍVEL AQUI
+        // Create item 
         Item item = new Item();
         item.setOwner(owner);
         item.setCategory(cat);
@@ -155,7 +155,6 @@ public class ItemService {
         
         itemRepo.save(item);
 
-        // resto do código continua igual...
         saveItemVersion(item, "CREATE", ownerId);
         saveImages(item, req.imageUrls());
 
@@ -287,7 +286,6 @@ public class ItemService {
         itemRepo.save(item);
     }
 
-    // REMOVI OS MÉTODOS DE BUSCA - ELES ESTÃO NO SearchServiceInterface
     // getItemsByCategory, getItemsByLocation, getFeaturedItems, getRecentItems
 
     public List<ItemSummary> getItemsByOwnerAndCategory(Long ownerId, Long categoryId) {
@@ -343,7 +341,7 @@ public class ItemService {
         }
     }
 
-    // --- Helper Methods ---
+    // Helper Methods
 
     private void saveImages(Item item, List<String> imageUrls) {
         for (int i = 0; i < imageUrls.size(); i++) {
@@ -397,7 +395,7 @@ public class ItemService {
         versionRepo.save(version);
     }
 
-    // --- Mapping helpers ---
+    // Mapping helpers
 
     private ItemSummary toSummary(Item item) {
         // Get main image
